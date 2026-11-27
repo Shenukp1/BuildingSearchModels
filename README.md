@@ -40,4 +40,40 @@ should make that the default when we run `./run.sh run`.
 ./run.sh test MyTest             # run one test class
 ```
 
+### Debugging
+
+In the scenario the input given does not give the expected output, we can use the `jdb` debugger to figure out the issue.
+
+1. Start the debugger with the class and inputs you want to check:
+```bash
+./run.sh debug CPSC433F25Main input.txt 1 1 1 1 1 1 1 1
+```
+
+2. Set a breakpoint on a line of code(not a comment or blank line) or a method:
+```text
+stop at InputFileParser:54              # pause at a specific line
+stop in HardConstraintChecker.isValid   # or pause at the start of a method
+```
+
+3. Run the program until it hits the breakpoint:
+```text
+run
+```
+
+4. Check the current line and inspect variables:
+```text
+list                    # show surrounding code (=> is the line about to run)
+locals                  # show all local variables in the current method
+print line              # print a variable or field
+dump schedule.assign    # print the contents of an object or map
+```
+
+5. Step through the code or exit:
+```text
+next                    # run the current line and move to the next line
+step                    # jump inside a method call ("step up" jumps back out)
+cont                    # continue running until the next breakpoint
+quit                    # exit the debugger
+```
+
 
