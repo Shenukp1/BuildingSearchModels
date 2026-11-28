@@ -1,10 +1,13 @@
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 
 import models.Schedule;
 import models.Slot;
+
+
 
 public class HardConstraintChecker{
 
@@ -172,9 +175,80 @@ public class HardConstraintChecker{
     }
 
     /**
+     * Hard constraint 4: Tut/Lec overlap check
+     * 
+     * IMPORTANT(shenukp1) Nov 28, 2026: It is the case that for all of these checks,
+     * if the courses(i.e., tut or lec) we are looking at do not overlap, then, no point
+     * of checking the stuff we have to consider below.
+     * 
+     * [1]We should consider the following:
+     *  1. Not compatible courses cannot overlap
+     *  2. A lec cannot overlap with its own tut
+     *  3. All 500 courses cannot overlap with each other
+     *  4. CPSC 851 cannot overlap with CPSC 351, and CPSC 913 with CPSC 413
+     * 
+     * TODO(shenukp1) Nov 28, 2026: I think for the or-tree we need to overload this
+     * function, such that, we know which of the [1] we failed within
+     */
+    public boolean courseOverlapCheck(Schedule schedule){
+        ArrayList<String> assignedCourses = new ArrayList<>(schedule.assign.keySet());
+        // loop through the schedule and find 2 courses(i.e. lec or tut),
+        // if they do not overlap, we will continue, else we do the checks[1]
+        for (int i = 0; i < assignedCourses.size(); i++){ // course A
+            String courseA = assignedCourses.get(i);
+            String slotA = schedule.assign.get(courseA);
+            if (slotA == null){
+                throw new IllegalArgumentException("courseOverlapCheck: our schedule slot is null for courseA={"+courseA+"}. This should not be possible");
+            }
+            for (int j=i+1; j < assignedCourses.size(); j++){ // course B
+                String courseB = assignedCourses.get(j);
+                String slotB = schedule.assign.get(courseB);
+                if (slotB == null){
+                    throw new IllegalArgumentException("courseOverlapCheck: our schedule slot is null for courseB={"+courseB+"}. This should not be possible");
+                }
+
+                // if the courses slots do not overlap, then we do not care about them
+
+            }
+        }
+        return true;
+    }
+
+    /**
      * Helper functions
      */
-    // TODO(shenukp1) Nov 27, 2026: I use this 
+
+    /**
+     * Check whether courseA slot time overlaps with courseB slot time.
+     * Thus, to do this, we need to cover the 24H to minutes and then we can do the
+     * following:
+     *  startMinCourseA < endMinCourseB and startMinCourseB < endMinCourseA
+     * 
+     * for example for a overlap case:
+     *  startMinCourseA = 10
+     *  endMinCourseA = 20
+     *  startMinCourseB = 15
+     *  endMinCourseB = 25
+     *  
+     *  -> (startMinCourseA(10) < endMinCourseB(25)) and (startMinCourseB(15) < endMinCourseA(20))
+     *  -> (true) and (true) = true overlap
+     * 
+     * for example for NOT overlap case:
+     *  startMinCourseA = 0
+     *  endMinCourseA = 10
+     *  startMinCourseB = 10
+     *  endMinCourseB = 20
+     *  
+     *  -> (startMinCourseA(0) < endMinCourseB(20)) and (startMinCourseB(10) < endMinCourseA(10))
+     *  -> (true) and (false) = false overlap
+     *  
+     *  
+     */
+    public boolean checkSlotOverlap(){
+
+        return true;
+    }
+    
     public boolean isLecture(String courseId) {
         return data.lectures.containsKey(courseId);
     }
