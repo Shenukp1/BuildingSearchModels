@@ -4,27 +4,37 @@ import java.util.Random;
 import java.util.Collections;
 import models.*;
 
-
-
+/**
+ * Attempts to mutate a schedule by moving one assigned course to a different 
+ * time slot while keeping the schedule valid under the hard constraints.
+ * 
+ * NOTE: May return null on an input if there are not valid mutations
+ * 
+ * Written by Nico MacDonald on Nov 27 2026 for CPSC 433 final project
+ */
 public class Mutator {
-    // Overload for mutate if you don't want to include a seed
+    /**
+     * Attempts a mutation using the default random seed of 1234.
+     *
+     * @param data Course and time-slot data
+     * @param schedule Schedule to attempt muation on
+     * @return The mutated schedule, or null if no valid move is available
+     */
     public static Schedule mutate(InputFileParsedData data, Schedule schedule) {
-        return mutate(data, schedule, 0);
+        return mutate(data, schedule, 1234);
     }
 
+    /**
+     * Checks if each course can move to each slot it isn't in. Order of courses and slots is
+     * randomized to give each course a radom but equal opportunity to occur.
+     *
+     * @param data Course and time-slot data
+     * @param schedule Schedule to attempt muation on
+     * @param seed Seed used to determine the order in which courses and slots are tried
+     * @return The mutated schedule, or null if no valid move is available
+     */
     public static Schedule mutate(InputFileParsedData data, Schedule schedule, int seed) {
-        // Choose a random class or tutorial using seed number for testability and repeatability
 
-        // Find all the slots it could be moved to
-        // If there are valid moves:
-            // Randomly choose one of those slots
-            // Move it to that slot
-        // If there are no valid moves:
-            // Go to the next lecture/tutorial and try again
-            // If there are no legal mutations for any lecture/tutorial return null
-
-
-        // Randomly order the lectures/tutorials so we have a random order to try to mutate them 
         Random randomSeed = new Random(seed);
         List<String> keys = new ArrayList<>(schedule.assign.keySet());
         Collections.shuffle(keys, randomSeed);
