@@ -1,4 +1,5 @@
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
 import models.Slot;
@@ -96,17 +97,37 @@ public class SetBasedSearch {
 
 //start- or_tree
     //create a list of slots
-        HashMap<String, List<Slot>> slotPrime = parseddata.deepCloneSlots();
-        HashMap<String, List<Slot>> slotBeta = or_tree(slotPrime);
+        Schedule slotPrime = new Schedule(); //mock schedule class to demonstrate the position of schedule
+        Schedule slotBeta = or_tree(slotPrime);
 //end- or_tree
+
+
+//place to keep all the schedules
+int maxSchedule = 1000;
+HashMap <Schedule,Integer> schedules = new HashMap<>();
+
+schedules.put(slotBeta, score(slotBeta));
 
 //start- setbased search
     boolean condition = false;
     while (!condition) { 
 //start- generating slot using mutation and crossover
-    
 
+        if(!schedules.isEmpty()) 
+        {
+            Schedule slotChanged1 = mutation(select_random(schedules));
+            int score1 = score(slotChanged1);
+            schedules.put(slotChanged1, score1);
+        }
+        if(!schedules.length<2)
+        {
+            Schedule slotChanged2 = crossover(select_2_random(schedules));
+            int score2 = score(slotChanged2);
+            schedules.put(slotChanged2, score2);
+        }
 //end- generating slot using mutation and crossover
+        
+        trim(schedules);
 
         condition=true;
     }
