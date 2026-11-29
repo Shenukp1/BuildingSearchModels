@@ -114,8 +114,7 @@ schedules.put(slotBeta, score(slotBeta));
 //start- generating slot using mutation and crossover
 
         if(!schedules.isEmpty()) 
-        {
-            Schedule slotChanged1 = mutation(select_random(schedules));
+   Schedule slotChanged1 = mutation(select_random(schedules));
             int score1 = score(slotChanged1);
             schedules.put(slotChanged1, score1);
         }
