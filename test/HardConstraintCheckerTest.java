@@ -521,4 +521,75 @@ class HardConstraintCheckerTest {
 
         assertFalse(checker.isValid(schedule));
     }
+
+    /**
+     * Constraint 5: evening courses (LEC 9*) must be scheduled at 18:00 or later
+     */
+    @Test
+    void validWhenEveningCourseScheduledAtOrAfter1800() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                EveningValidTest
+
+                Lecture slots:
+                MO, 18:00, 2, 0, 1
+
+                Tutorial slots:
+                MO, 19:00, 2, 0, 1
+
+                Lectures:
+                CPSC 231 LEC 90, false
+
+                Tutorials:
+                CPSC 231 LEC 90 TUT 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // LEC 90 is at `MO, 18:00` and its tut is at `MO, 19:00` (both 18:00 or later, and no overlap)
+        // thus this should be valid
+        schedule.assign.put("CPSC 231 LEC 90", "MO, 18:00");
+        schedule.assign.put("CPSC 231 LEC 90 TUT 01", "MO, 19:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
+
+    @Test
+    void failsWhenEveningLectureScheduledBefore1800() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                EveningLecFailTest
+
+                Lecture slots:
+                MO, 17:00, 2, 0, 1
+
+                Lectures:
+                CPSC 231 LEC 90, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // LEC 90 is placed at `MO, 17:00` which is before 18:00, thus this should fail
+        schedule.assign.put("CPSC 231 LEC 90", "MO, 17:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
+
+    @Test
+    void failsWhenEveningTutorialScheduledBefore1800() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                EveningTutFailTest
+
+                Tutorial slots:
+                MO, 17:00, 2, 0, 1
+
+                Tutorials:
+                CPSC 231 LEC 90 TUT 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // LEC 90 TUT 01 is placed at `MO, 17:00` which is before 18:00, thus this should fail
+        schedule.assign.put("CPSC 231 LEC 90 TUT 01", "MO, 17:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
 }

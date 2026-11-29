@@ -70,6 +70,7 @@ public class HardConstraintChecker{
         if(!checkPartialAssignments(schedule)) return false;
         if(!checkUnwanted(schedule)) return false;
         if(!isAllowedCourseOverlap(schedule)) return false;
+        if(!isEveningCoursesAssignCorrectly(schedule)) return false;
 
         return true;
     }
@@ -165,10 +166,30 @@ public class HardConstraintChecker{
      */
     public boolean checkUnwanted(Schedule schedule) {
         for (String courseId : schedule.assign.keySet()) {
-            String slotTime = schedule.assign.get(courseId);
-            if (slotTime == null) continue;
+            String timeSlot = schedule.assign.get(courseId);
+        
+            if (timeSlot == null){
+                throw new IllegalArgumentException("checkUnwanted: We cannot have an empty slot for course={"+courseId+"}");
+            }
             if (data.unwanted.containsKey(courseId)) {
-                if (data.unwanted.get(courseId).contains(slotTime)) {
+                if (data.unwanted.get(courseId).contains(timeSlot)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    /**
+     * Hard constraint 4: Lec 9* must be scheduled past 18:00
+     */
+    public boolean isEveningCoursesAssignCorrectly(Schedule schedule) {
+        for (String courseId : schedule.assign.keySet()) {
+            String timeSlot = schedule.assign.get(courseId);
+            if (timeSlot == null){
+                throw new IllegalArgumentException("checkUnwanted: We cannot have an empty slot for course={"+courseId+"}");
+            }
+            if (courseId.contains("LEC 9")) {
+                if (getStartingMinutes(timeSlot) < 18 * 60) { // must be pasted 18:00 according to the spec
                     return false;
                 }
             }
@@ -177,7 +198,7 @@ public class HardConstraintChecker{
     }
 
     /**
-     * Hard constraint 4: Tut/Lec overlap check
+     * Hard constraint 7-9: Tut/Lec overlap check
      * 
      * IMPORTANT(shenukp1) Nov 28, 2026: It is the case that for all of these checks,
      * if the courses(i.e., tut or lec) we are looking at do not overlap, then, no point
