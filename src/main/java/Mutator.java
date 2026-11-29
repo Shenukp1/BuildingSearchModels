@@ -7,7 +7,12 @@ import models.*;
 
 
 public class Mutator {
-    public static Schedule mutate(Schedule schedule, int seed) {
+    // Overload for mutate if you don't want to include a seed
+    public static Schedule mutate(InputFileParsedData data, Schedule schedule) {
+        return mutate(data, schedule, 0);
+    }
+
+    public static Schedule mutate(InputFileParsedData data, Schedule schedule, int seed) {
         // Choose a random class or tutorial using seed number for testability and repeatability
 
         // Find all the slots it could be moved to
@@ -23,26 +28,29 @@ public class Mutator {
         Random randomSeed = new Random(seed);
         List<String> keys = new ArrayList<>(schedule.assign.keySet());
         Collections.shuffle(keys, randomSeed);
-        
-        List<String> slots = getSlots(schedule, seed); // TODO: Get a list of all the slots in a random order
-        Collections.shuffle(slots, randomSeed);
 
-        // HardConstraintChecker validator = new HardConstraintChecker();
-        // sOriginal = getValue k
+        HardConstraintChecker validator = new HardConstraintChecker(data);
 
         for (String k : keys) {
-            for(String s : slots) {
-                // Move k into slot s
-                if (true) { //(validator.isValid(s) && s != sOrginal) {
+            String sOriginal =  schedule.assign.get(k);
+            List<Slot> availableSlots;
+            if (data.lectures.containsKey(k)) {
+                availableSlots = data.slots.get(InputFileParsedData.LEC);
+            } else {
+                availableSlots = data.slots.get(InputFileParsedData.TUT);
+            }
+            Collections.shuffle(availableSlots, randomSeed);
+
+
+            for (Slot slot : availableSlots) {
+                String s = slot.timeSlot;
+                schedule.assign.put(k, s);
+                if (validator.isValid(schedule) && !s.equals(sOriginal)) {
                     return schedule;
                 }
             }
-            // Move k back to sOrginial
+            schedule.assign.put(k, sOriginal);
         }
         return null;
-    }
-
-    public static List<String> getSlots(Schedule schedule, int seed) { // TODO: List<String> or List<Slots>?
-        return new ArrayList<>(null);
     }
 }
