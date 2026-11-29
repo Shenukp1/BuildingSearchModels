@@ -71,6 +71,7 @@ public class HardConstraintChecker{
         if(!checkUnwanted(schedule)) return false;
         if(!isAllowedCourseOverlap(schedule)) return false;
         if(!isEveningCoursesAssignCorrectly(schedule)) return false;
+        if(!isSpecialCourseSlotsAssignCorrectly(schedule)) return false;
 
         return true;
     }
@@ -186,10 +187,29 @@ public class HardConstraintChecker{
         for (String courseId : schedule.assign.keySet()) {
             String timeSlot = schedule.assign.get(courseId);
             if (timeSlot == null){
-                throw new IllegalArgumentException("checkUnwanted: We cannot have an empty slot for course={"+courseId+"}");
+                throw new IllegalArgumentException("isEveningCoursesAssignCorrectly: We cannot have an empty slot for course={"+courseId+"}");
             }
             if (courseId.contains("LEC 9")) {
                 if (getStartingMinutes(timeSlot) < 18 * 60) { // must be pasted 18:00 according to the spec
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Hard constraint:  If we do move these around, which we should not, ill add 
+     * this check to make sure it stays at 18:00
+     */
+    private boolean isSpecialCourseSlotsAssignCorrectly(Schedule schedule) {
+        for (String courseId : schedule.assign.keySet()) {
+            String timeSlot = schedule.assign.get(courseId);
+            if (timeSlot == null){
+                throw new IllegalArgumentException("isSpecialCourseSlotsAssignCorrectly: We cannot have an empty slot for course={"+courseId+"}");
+            }
+            if (courseId.startsWith("CPSC 851") || courseId.startsWith("CPSC 913")) {
+                if (!getDay(timeSlot).equals("TU") || getStartingMinutes(timeSlot) != 18 * 60) { // must be assigned at 18:00
                     return false;
                 }
             }
