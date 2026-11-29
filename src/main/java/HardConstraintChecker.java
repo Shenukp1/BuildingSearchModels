@@ -69,10 +69,10 @@ public class HardConstraintChecker{
         if(!checkLecAndTutCapacity(schedule)) return false;
         if(!checkPartialAssignments(schedule)) return false;
         if(!checkUnwanted(schedule)) return false;
-        if(!isAllowedCourseOverlap(schedule)) return false;
         if(!isEveningCoursesAssignCorrectly(schedule)) return false;
         if(!isSpecialCourseSlotsAssignCorrectly(schedule)) return false;
         if(!isThereATuesday11AMConflict(schedule)) return false;
+        if(!isAllowedCourseOverlap(schedule)) return false;
 
         return true;
     }
