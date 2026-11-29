@@ -81,4 +81,20 @@ public class InputFileParsedData {
             System.out.println("  " + p.slotTime + " -> " + p.courseId + " (value=" + p.preference + ")");
         }
     }
+
+    public HashMap<String, List<Slot>> deepCloneSlots() {
+        HashMap<String, List<Slot>> clonedSlots = new HashMap<String, List<Slot>>();
+
+        for (String key : this.slots.keySet()) {
+            List<Slot> clonedList = new ArrayList<>();
+
+            for (Slot slot : this.slots.get(key)) {
+                clonedList.add(new Slot(slot)); // Copy constructor
+            }
+
+            clonedSlots.put(key, clonedList);
+        }
+
+        return clonedSlots;
+    }
 }

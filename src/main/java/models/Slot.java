@@ -12,4 +12,13 @@ public class Slot {
         this.min = min;
         this.alMax = alMax;
     }
+
+    //lets one deep copy the slot using other slots
+    public Slot(Slot other) {
+        this.timeSlot = other.timeSlot;
+        this.max = other.max;
+        this.min = other.min;
+        this.alMax = other.alMax;
+    }
+        
 }
