@@ -27,14 +27,14 @@ class CLIParserTest {
         // see <https://docs.junit.org/6.1.3/writing-tests/exception-handling.html> how to test exceptions
         String[] args = {"input.txt", "1", "2", "3"};
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> { new CLIParser(args); });
-        assertTrue(e.getMessage().contains("Usage: java SetBasedSearch"));
+        assertTrue(e.getMessage().contains("Usage: java CPSC433F25Main "));
     }
 
     @Test
     void rejectsTooManyArgs() {
         String[] args = {"input.txt", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new CLIParser(args));
-        assertTrue(e.getMessage().contains("Usage: java SetBasedSearch"));
+        assertTrue(e.getMessage().contains("Usage: java CPSC433F25Main "));
     }
 
     @Test
