@@ -1,0 +1,282 @@
+-- EXAMPLE TODO SPECIFICATION --
+Specify input weights
+Specify penalty values
+Specify input file data (TXT)
+Specify expected Eval function output value
+Match given format;
+"
+Eval-Value: Number
+Lecture Identifier : Time slot
+"
+ex.
+"
+Eval-value: 30
+CPSC 231 LEC 01 : MO, 10:00
+CPSC 231 LEC 01 TUT 01 : TU, 10:00
+CPSC 231 LEC 02 : MO, 14:00
+CPSC 231 LEC 02 TUT 02 : MO, 8:00
+SENG 300 LEC 01 : TU, 9:30
+SENG 300 TUT 01 : MO, 8:00
+DATA 201 LEC 01 : MO, 8:00
+DATA 201 LEC 01 LAB 01 : FR, 10:00
+"
+-- END EXAMPLE TODO SPECIFICATION --
+
+>>>>>>>
+NOTE: there is only one (1) example given so far
+<<<<<<<
+
+- LEGEND -
+(CURRENTLY UNUSED) AS = "assumption", "let", "assume", "suppose", or any other word or phrase synonymous for assuming.
+- END LEGEND -
+
+-- University of Calgary SPECIAL HARD CONSTRAINTS --
+* IF a lecture is put into a slot on Mondays (MO),
+  THEN it must be put into the corresponding time slots on Wednesdays (WE) and Fridays (FR).
+* IF a lecture is put into a slot on Tuesdays (TU),
+  THEN it must be put into the corresponding time slots on Thursdays (TH).
+* IF a tutorial/lab is put into a slot on Mondays (MO),
+  THEN it must be put into the corresponding time slots on Wednesdays (WE).
+* IF a tutorial/lab is put into a slot on Tuesdays (TU),
+  THEN it must be put into the corresponding time slots on Thursdays (TH).
+* Fridays (FR) are single tutorial/lab slots and NOT linked with other days. (simplify from actual UofC with WE-FR 2h tutorial/lab)
+* for all lectures and tutorials,
+  IF it has a LEC number starting with prefix "LEC 9", 
+  THEN it must be scheduled into EVENING slots.
+* for all lectures IN all tiers,
+  IF it has a course number 5XX,
+  THEN it must be scheduled into non-overlapping time slots.
+* lectures CANNOT be scheduled on Tuesdays (TU) 11:00-12:30.
+* IF a tutorial/lab IS CPSC 851 OR CPSC 913,
+  THEN
+	 it must be scheduled Tuesdays / Thursdays (TU / TH) 18:00-19:00 (again, this is a tutorial/lab slot time);
+	 CPSC 851 is NOT allowed to overlap with any labs/tutorials/lectures of CPSC 351; AND
+	 CPSC 913 is NOT allowed to overlap with any labs/tutorials/lectures of CPSC 413.
+-- END University of Calgary SPECIAL HARD CONSTRAINTS --
+
+-- Eval(assign) FUNCTION DEFINITION USED --
+NOTE: Eval(assign) only considered to be used on VALID assignments only 
+(hard constraints based on; all pass (valid) v. at least 1 fails (invalid)).
+
+Eval(assign) = Eval_minfilled(assign) * w_minfilled
+	+ Eval_pref(assign) * w_pref
+	+ Eval_pair(assign) * w_pair
+	+ Eval_secdiff(assign) * w_secdiff
+where
+Eval_minfilled(assign) = 
+for every (each) slot s, 
+	IF fewer than lecturemin(s) lectures are scheduled in s,
+	THEN add 
+		(lecturemin(s) - lecturesIn(s)) * pen_lecturemin,
+	OTHERWISE (lecturesIn(s) >= lecturemin(s)), add 0 (no penalty); AND
+	IF fewer than tutorialmin(s) tutorials are scheduled in s, 
+	THEN add
+		(tutorialmin(s) - tutorialsIn(s)) * pen_tutorialmin,
+	OTHERWISE (tutorialsIn(s) >= tutorialmin(s)), add 0 (no penalty).
+Eval_pref(assign) = 
+for every preference entry (slot, item, prefVal) under Preferences,
+	IF item is NOT assigned to slot, 
+	THEN add prefVal (where prefVal is associated with the given slot, item) to penalty sum.
+Eval_pair(assign) = 
+for every Pair: a, b entry,
+	IF assign(a) != assign(b),
+	THEN add pen_notpaired (once per unpaired pair a, b).
+Eval_secdiff(assign): 
+for every (each) pair of distinct lectures belonging to the same department and course number
+	(ex. CPSC 231 LEC 01, CPSC 231 LEC 02)
+that are scheduled in the same slot,
+	add pen_section.
+-- END Eval(assign) FUNCTION DEFINITION USED --
+
+-- INITIAL DATA --
+Name:
+ShortExample
+Lecture slots:
+MO, 8:00, 3, 2,0
+MO, 9:00,3,2,1
+TU, 9:30, 2, 1,2
+Tutorial slots:
+MO, 8:00, 4, 2,4
+TU, 10:00,2,1,2
+FR, 10:00, 2, 1,0
+Lectures:
+CPSC 231 LEC 01,true
+CPSC 231 LEC 02,true
+DATA 201 LEC 01,false
+SENG 300 LEC 01,false
+Tutorials:
+CPSC 231 LEC 01 TUT 01,true
+CPSC 231 LEC 02 TUT 02,true
+DATA 201 LEC 01 LAB 01,false
+SENG 300 TUT 01,false
+Not compatible:
+CPSC 231 LEC 01, SENG 300 TUT 01
+CPSC 231 LEC 01 TUT 01, CPSC 231 LEC 02 TUT 02
+SENG 300 LEC 01, CPSC 231 LEC 01
+SENG 300 LEC 01, CPSC 231 LEC 02
+SENG 300 TUT 01, CPSC 231 LEC 02
+Unwanted:
+CPSC 231 LEC 01, MO, 8:00
+Preferences:
+TU, 9:30, CPSC 231 LEC 01, 10
+MO, 8:00, CPSC 231 LEC 01 TUT 01, 3
+TU, 9:30, CPSC 231 LEC 02, 10
+Pair:
+DATA 201 LEC 01, SENG 300 LEC 01
+Partial assignments:
+DATA 201 LEC 01, MO, 8:00
+DATA 201 LEC 01 LAB 01, FR, 10:00
+-- END INITIAL DATA --
+
+-- Eval(assign) FUNCTION TRACE --
+
+- RELEVANT INITIAL DATA (reformatted for my ease of computation) -
+Lecture slots:
+MO, 8:00 (max 3, min 2, AL 0)
+MO, 9:00 (max 3, min 2, AL 1)
+TU, 9:30 (max 2, min 1, AL 2)
+Tutorial slots:
+MO, 8:00 (max 4, min 2, AL 4)
+TU, 10:00 (max 2, min 1, AL 2)
+FR, 10:00 (max 2, min 1, AL 0)
+Lectures (alrequired):
+CPSC 231 LEC 01 (true)
+CPSC 231 LEC 02 (true)
+DATA 201 LEC 01 (false)
+SENG 300 LEC 01 (false)
+Tutorials (alrequired):
+CPSC 231 LEC 01 TUT 01 (true)
+CPSC 231 LEC 02 TUT 02 (true)
+DATA 201 LEC 01 LAB 01 (false)
+SENG 300 TUT 01 (false)
+Not compatible (a v. b):
+CPSC 231 LEC 01 v. SENG 300 TUT 01
+CPSC 231 LEC 01 TUT 01 v. CPSC 231 LEC 02 TUT 02
+SENG 300 LEC 01 v. CPSC 231 LEC 01
+SENG 300 LEC 01 v. CPSC 231 LEC 02
+SENG 300 TUT 01 v. CPSC 231 LEC 02
+Partial assignments (item -> slot):
+DATA 201 LEC 01 -> MO, 8:00
+DATA 201 LEC 01 LAB 01 -> FR, 10:00
+Unwanted (item v. slot):
+CPSC 231 LEC 01 v. MO, 8:00
+Preferences (slot, item v. pen_pref):
+TU, 9:30, CPSC 231 LEC 01 v. 10
+MO, 8:00, CPSC 231 LEC 01 TUT 01 v. 3
+TU, 9:30, CPSC 231 LEC 02 v. 10
+Pair:
+DATA 201 LEC 01, SENG 300 LEC 01
+- END RELEVANT INITIAL DATA (reformatted for my ease of computation) -
+
+- CANDIDATE VALID ASSIGNMENT (1) -
+* (hard constraint) use given partial assignments as initial state for assignment (TERMINATE with error message IF FAIL WITH THIS)
+* (hard constraint) CPSC 231 LEC 01 CANNOT be assigned to (Unwanted) MO, 8:00
+* (hard constraint) CPSC 231 LEC 01 AND CPSC 231 LEC 02 requires AL room; both cannot be placed in lecture slot MO, 8:00 (AL 0)
+* (hard constraint) CPSC 231 LEC 01 TUT 01 AND CPSC 231 LEC 02 TUT 02 requires AL room; both cannot be placed in tutorial slot FR, 10:00 (AL 0)
+* (hard constraint) SENG 300 LEC 01 CONFLICTS with both CPSC 231 LEC 01 AND CPSC 231 LEC 02
+* (hard constraint) CPSC 231 LEC 01 CONFLICTS with SENG 300 TUT 01
+* (hard constraint) CPSC 231 LEC 02 CONFLICTS with SENG 300 TUT 01
+* (hard constraint) CPSC 231 LEC 01 TUT 01 AND CPSC 231 LEC 02 TUT 02 CANNOT have overlapping time windows
+* (hard constraint) CPSC 231 LEC 01 AND respective tutorial CPSC 231 LEC 01 TUT 01 CANNOT have overlapping time windows
+* (hard constraint) DATA 201 LEC 01 AND respective tutorial (lab) DATA 201 LEC 01 LAB 01 CANNOT have overlapping time windows
+* (hard constraint) SENG 300 LEC 01 AND respective tutorial SENG 300 TUT 01 CANNOT have overlapping time windows
+* (hard constraint) MO, 8:00 has a LEC maximum of 3
+* (hard constraint) MO, 8:00 has a TUT maximum of 4
+
+CPSC 231 LEC 01 -> TU, 9:30	(Tue/Thu 9:30-11:00; Unwanted hard constraint satisfied)
+CPSC 231 LEC 01 TUT 01 -> MO, 8:00	(Mon/Wed; satisfy AL hard constraint (AL: 1 / max 4), also satisfies Preference soft constraint)
+CPSC 231 LEC 02 -> MO, 9:00	(Mon/Wed/Fri 9:00-10:00)
+CPSC 231 LEC 02 TUT 02 -> TU, 10:00	(Tue/Thu 10:00-11:00; satisfy AL hard constraint (AL: 1 / max 2))
+DATA 201 LEC 01 -> MO, 8:00	(Mon/Wed/Fri 8:00-9:00; partial assignment, compatible with SENG 300 LEC 01)
+DATA 201 LEC 01 LAB 01 -> FR, 10:00	(Fri 10:00-12:00; partial assignment)
+SENG 300 LEC 01 -> MO, 8:00	(Mon/Wed/Fri 8:00-9:00; compatible with DATA 201 LEC 01)
+SENG 300 TUT 01 -> FR, 10:00	(Fri 10:00-12:00; no conflict with CPSC 231 LEC 01 NOR CPSC 231 LEC 02)
+- END CANDIDATE VALID ASSIGNMENT (1) -
+
+- TRACE PARAMETERS -
+Weights:
+w_minfilled = 1
+w_pref = 1
+w_pair = 1
+w_secdiff = 1
+
+Penalties:
+pen_lecturemin = 2
+pen_tutorialmin = 3
+pen_notpaired = 4
+pen_section = 5
+- END TRACE PARAMETERS -
+
+- 1. Eval_minfilled(assign) -
+COND: lecturesIn(slot) >= lecturemin(slot) ? 0 : (lecturemin(slot) - lecturesIn(slot)) * pen_lecturemin
+COND: tutorialsIn(slot) >= tutorialmin(slot) ? 0 : (tutorialmin(slot) - tutorialsIn(slot)) * pen_tutorialmin
+
+Lecture slots:
+* MO, 8:00 (lecturemin = 2): DATA 201 LEC 01, SENG 300 LEC 01 -> lecturesIn(MO, 8:00) = 2;
+  2 >= 2 -> add 0
+* MO, 9:00 (lecturemin = 2): CPSC 231 LEC 02 -> lecturesIn(MO, 9:00) = 1;
+  1 < 2 -> add (2 - 1) * 2 = 2
+* TU, 9:30 (lecturemin = 1): CPSC 231 LEC 01 -> lecturesIn(TU, 9:30) = 1;
+  1 >= 1 -> add 0
+Tutorial slots:
+* MO, 8:00 (tutorialmin = 2): CPSC 231 LEC 01 TUT 01 -> tutorialsIn(MO, 8:00) = 1;
+  1 < 2 -> add (2 - 1) * 3 = 3
+* TU, 10:00 (tutorialmin = 1): CPSC 231 LEC 02 TUT 02 -> tutorialsIn(TU, 10:00) = 1;
+  1 >= 1 -> add 0
+* FR, 10:00 (tutorialmin = 1): DATA 201 LEC 01 LAB 01, SENG 300 TUT 01 -> tutorialsIn(FR, 10:00) = 2;
+  2 >= 1 -> add 0
+
+Eval_minfilled(assign) = 0 + 2 + 0 + 3 + 0 + 0 = 5
+- END 1. Eval_minfilled(assign) -
+
+- 2. Eval_pref(assign) -
+* (TU, 9:30, CPSC 231 LEC 01 v. 10): assign(CPSC 231 LEC 01) = TU, 9:30 -> add 0
+* (MO, 8:00, CPSC 231 LEC 01 TUT 01 v. 3): assign(CPSC 231 LEC 01 TUT 01) = MO, 8:00 -> add 0
+* (TU, 9:30, CPSC 231 LEC 02 v. 10): assign(CPSC 231 LEC 02) = MO, 9:00 -> add 10
+
+Eval_pref(assign) = 0 + 0 + 10 = 10
+- END 2. Eval_pref(assign) -
+
+- 3. Eval_pair(assign) -
+* (DATA 201 LEC 01, SENG 300 LEC 01): assign(DATA 201 LEC 01) = MO, 8:00, assign(SENG 300 LEC 01) = MO, 8:00;
+  assign(DATA 201 LEC 01) == assign(SENG 300 LEC 01) -> add 0
+
+Eval_pair(assign) = 0
+- END 3. Eval_pair(assign) -
+
+- 4. Eval_secdiff(assign) -
+NOTE: distinct lecture pairs of same department and course number
+
+* (CPSC 231 LEC 01, CPSC 231 LEC 02): assign(CPSC 231 LEC 01) = TU, 9:30, assign(CPSC 231 LEC 02) = MO, 9:00;
+  TU, 9:30 != MO, 9:00 -> add 0
+* DATA 201 LEC has no possible pair
+* SENG 300 LEC has no possible pair
+
+Eval_secdiff(assign) = 0
+- END 4. Eval_secdiff(assign) -
+
+- 5. Eval(assign) -
+Eval(assign) = Eval_minfilled(assign) * w_minfilled
+	+ Eval_pref(assign) * w_pref
+	+ Eval_pair(assign) * w_pair
+	+ Eval_secdiff(assign) * w_secdiff
+= (5 * 1) + (10 * 1) + (0 * 1) + (0 * 1)
+= 5 + 10 + 0 + 0
+= 15
+- END 5. Eval(assign) -
+
+- EXPECTED SYS OUTPUT FORMAT -
+"
+Eval-value: 15
+CPSC 231 LEC 01 : TU, 9:30
+CPSC 231 LEC 01 TUT 01 : MO, 8:00
+CPSC 231 LEC 02 : MO, 9:00
+CPSC 231 LEC 02 TUT 02 : TU, 10:00
+DATA 201 LEC 01 : MO, 8:00
+DATA 201 LEC 01 LAB 01 : FR, 10:00
+SENG 300 LEC 01 : MO, 8:00
+SENG 300 TUT 01 : FR, 10:00
+"
+- END EXPECTED SYS OUTPUT FORMAT -
+
+-- END Eval(assign) FUNCTION TRACE --
