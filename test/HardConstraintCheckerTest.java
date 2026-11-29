@@ -657,4 +657,67 @@ class HardConstraintCheckerTest {
 
         assertFalse(checker.isValid(schedule));
     }
+
+    /**
+     * Constraint 7: no lecture can be scheduled on Tuesday at 11:00 (department meeting)
+     */
+    @Test
+    void failsWhenLectureScheduledOnTuesday1100() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                Tuesday11AMFailTest
+
+                Lecture slots:
+                TU, 11:00, 2, 0, 1
+
+                Lectures:
+                CPSC 231 LEC 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // a lecture is placed in `TU, 11:00` which is the department meeting, thus this should fail
+        schedule.assign.put("CPSC 231 LEC 01", "TU, 11:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenTutorialScheduledOnTuesday1100() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                Tuesday11AMTutValidTest
+
+                Tutorial slots:
+                TU, 11:00, 2, 0, 1
+
+                Tutorials:
+                CPSC 231 LEC 01 TUT 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // only lectures are blocked at `TU, 11:00`, so a tut here should be valid
+        schedule.assign.put("CPSC 231 LEC 01 TUT 01", "TU, 11:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenLectureScheduledOnMonday1100() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                Monday11AMLecValidTest
+
+                Lecture slots:
+                MO, 11:00, 2, 0, 1
+
+                Lectures:
+                CPSC 231 LEC 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // it is at 11:00, but on MO instead of TU, thus this should be valid
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 11:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
 }

@@ -72,6 +72,7 @@ public class HardConstraintChecker{
         if(!isAllowedCourseOverlap(schedule)) return false;
         if(!isEveningCoursesAssignCorrectly(schedule)) return false;
         if(!isSpecialCourseSlotsAssignCorrectly(schedule)) return false;
+        if(!isThereATuesday11AMConflict(schedule)) return false;
 
         return true;
     }
@@ -210,6 +211,26 @@ public class HardConstraintChecker{
             }
             if (courseId.startsWith("CPSC 851") || courseId.startsWith("CPSC 913")) {
                 if (!getDay(timeSlot).equals("TU") || getStartingMinutes(timeSlot) != 18 * 60) { // must be assigned at 18:00
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Hard constraint 5: department meeting at 11am TU
+     */
+    private boolean isThereATuesday11AMConflict(Schedule schedule) {
+        for (String courseId : schedule.assign.keySet()) {
+            String timeSlot = schedule.assign.get(courseId);
+            if (timeSlot == null){
+                throw new IllegalArgumentException("isSpecialCourseSlotsAssignCorrectly: We cannot have an empty slot for course={"+courseId+"}");
+            }
+            // It is the case, based on the spec, we only care if it is a lec and not a tut
+            if (isLecture(courseId)) {
+                // since there is no time slot that has an overlap between 11, we are good to just check the start
+                if (getDay(timeSlot).equals("TU") && getStartingMinutes(timeSlot) == 11 * 60) {
                     return false;
                 }
             }
