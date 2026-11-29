@@ -1,9 +1,22 @@
+import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
+import models.Slot;
+import java.nio.file.Files;
 
 /**
  * IMPORTANT(shenukp1) Nov 23, 2026:
  * The overarching goal is to satisfy all the soft/hard constraints to build
  * a schedule, not for a singular student, but for the people who need to place 
  * classes(i.e., whether that be tut or lec, etc..) into time slots.
+ * 
+ * The SetBased Search has compoents:
+ * file parsing
+ * or_tree
+ * generating slot using mutation and crossover
+ * setbased search
+ * 
+ * Sections marked by 'start-' and 'end-'
  */
 public class SetBasedSearch {
 
@@ -12,6 +25,91 @@ public class SetBasedSearch {
     }
 
     public static void main(String[] args) {
-        System.out.println("hello world");
+
+//start- file parsing
+
+        // Checking if cmd args are correct length
+        if (args.length != 9) {
+            System.err.println("Error: Expected 9 arguments.");
+            System.err.println(
+                "Usage: java CPSC433F25Main filename wminfilled wpref wpair wsecdiff penlecturemin pentutorialmin pennotpaired pensection"
+            );
+            return;
+        }
+        
+        String filename = args[0];
+
+
+        int wminfilled, wpref, wpair, wsecdiff;
+
+        int penlecturemin, pentutorialmin, pennotpaired, pensection;
+
+        try {
+            wminfilled = Integer.parseInt(args[1]);
+            wpref = Integer.parseInt(args[2]);
+            wpair = Integer.parseInt(args[3]);
+            wsecdiff = Integer.parseInt(args[4]);
+
+            penlecturemin = Integer.parseInt(args[5]);
+            pentutorialmin = Integer.parseInt(args[6]);
+            pennotpaired = Integer.parseInt(args[7]);
+            pensection = Integer.parseInt(args[8]);
+
+        } catch (NumberFormatException e) {
+            System.err.println("Error: All weights and penalties must be valid integers.");
+            return;
+        }
+
+        Path filepath = Paths.get(filename);
+
+        // checking if file path is correct
+        try {
+            filepath = Paths.get(args[0]);
+
+            if (!Files.exists(filepath)) {
+                System.err.println("Error: File does not exist: " + filepath);
+                return;
+            }
+
+            if (!Files.isRegularFile(filepath)) {
+                System.err.println("Error: Path is not a regular file.");
+                return;
+            }
+
+            if (!Files.isReadable(filepath)) {
+                System.err.println("Error: File is not readable.");
+                return;
+            }
+
+        } catch (InvalidPathException e) {
+            System.err.println("Error: Invalid file path.");
+            return;
+        }
+
+        //Contains lectures, tutorials, notCompatible, unwanted, partialAssignments, preAssigned, pairs, preferences
+        //contains lectures and tutorial as <course ID, Alrequired>
+        //contained as <lecture|tutorial, set(slots)>
+        //except preferences that is an arraylist of tuples (course, slot)
+        InputFileParser parseddata = new InputFileParser(filepath);
+
+//end- file parsing
+
+//start- or_tree
+    //create a list of slots
+        HashMap<String, List<Slot>> slotPrime = parseddata.deepCloneSlots();
+        HashMap<String, List<Slot>> slotBeta = or_tree(slotPrime);
+//end- or_tree
+
+//start- setbased search
+    boolean condition = false;
+    while (!condition) { 
+//start- generating slot using mutation and crossover
+    
+
+//end- generating slot using mutation and crossover
+
+        condition=true;
+    }
+//end- setbased search
     }
 }
