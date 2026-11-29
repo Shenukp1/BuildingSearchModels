@@ -74,6 +74,9 @@ class HardConstraintCheckerTest {
      */
     @Test
     void validWhenWithinLectureAndTutorialCapacity() throws IOException {
+        // WARNING(shenukp1) NOv 28, 2026: this test will fail because I am
+        // currently saying everything overlaps
+        //TODO(shenukp1) Nov 28, 2026: remove this warning once we finished the overlap
         HardConstraintChecker checker = createChecker(BASE_INPUT);
         Schedule schedule = new Schedule();
 
@@ -257,5 +260,54 @@ class HardConstraintCheckerTest {
         schedule.assign.put("CPSC 231 LEC 01 TUT 01", "MO, 9:00");
 
         assertFalse(checker.isValid(schedule));
+    }
+
+    /**
+     * Constraint 4: overlap check (no overlap cases)
+     * Checking if courses that do not overlap pass isValid
+     */
+    @Test
+    void validWhenCoursesDoNotOverlapSameDay() throws IOException {
+        HardConstraintChecker checker = createChecker(BASE_INPUT);
+        Schedule schedule = new Schedule();
+
+        // MO, 8:00 is 8:00-9:00 and MO, 9:00 is 9:00-10:00
+        // they are back-to-back and do not overlap, thus this should be valid
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 231 LEC 02", "MO, 9:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenCoursesDoNotOverlapAcrossDays() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                NoOverlapAcrossDaysTest
+
+                Lecture slots:
+                MO, 8:00, 2, 0, 1
+                TU, 8:00, 2, 0, 1
+
+                Tutorial slots:
+                FR, 10:00, 2, 0, 1
+
+                Lectures:
+                CPSC 231 LEC 01, false
+                CPSC 231 LEC 02, false
+
+                Tutorials:
+                CPSC 231 LEC 01 TUT 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // MO, 8:00 (60min duration) and TU, 8:00 (90 min duration) but they are on different days so there is no overlap
+        // FR, 10:00 (120min duration) shares Friday with MO at 8:00 but the times do not overlap since Friday starts at
+        // thus none of them overlap and this should be valid
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 231 LEC 02", "TU, 8:00");
+        schedule.assign.put("CPSC 231 LEC 01 TUT 01", "FR, 10:00");
+
+        assertTrue(checker.isValid(schedule));
     }
 }

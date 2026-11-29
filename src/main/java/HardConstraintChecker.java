@@ -16,6 +16,7 @@ public class HardConstraintChecker{
      * as information to check
      */
     public final int INCREASE_COURSE_COUNT = 1;
+    public static final Set<String> POSSIBLE_TIME_SLOT_DAYS = Set.of("MO", "TU", "FR");
     public InputFileParsedData data;
     // A simple way to look up the Slot object via slot key
     private HashMap<String, Slot> lectureSlotMap;
@@ -68,6 +69,7 @@ public class HardConstraintChecker{
         if(!checkLecAndTutCapacity(schedule)) return false;
         if(!checkPartialAssignments(schedule)) return false;
         if(!checkUnwanted(schedule)) return false;
+        if(!courseOverlapCheck(schedule)) return false;
 
         return true;
     }
@@ -197,17 +199,25 @@ public class HardConstraintChecker{
         for (int i = 0; i < assignedCourses.size(); i++){ // course A
             String courseA = assignedCourses.get(i);
             String slotA = schedule.assign.get(courseA);
+            boolean courseAIsLec = isLecture(courseA);
             if (slotA == null){
                 throw new IllegalArgumentException("courseOverlapCheck: our schedule slot is null for courseA={"+courseA+"}. This should not be possible");
             }
             for (int j=i+1; j < assignedCourses.size(); j++){ // course B
                 String courseB = assignedCourses.get(j);
                 String slotB = schedule.assign.get(courseB);
+                boolean courseBIsLec = isLecture(courseB);
                 if (slotB == null){
                     throw new IllegalArgumentException("courseOverlapCheck: our schedule slot is null for courseB={"+courseB+"}. This should not be possible");
                 }
 
                 // if the courses slots do not overlap, then we do not care about them
+                // thus we skip this pairing.
+                if(!checkSlotOverlap(slotA, courseAIsLec, slotB, courseBIsLec)){
+                    continue;
+                } else{
+                    return false;
+                }
 
             }
         }
@@ -244,9 +254,82 @@ public class HardConstraintChecker{
      *  
      *  
      */
-    public boolean checkSlotOverlap(){
+    public boolean checkSlotOverlap(String slotA, boolean courseAIsLec, String slotB, boolean courseBIsLec){
+        String dayA = getDay(slotA);
+        String dayB = getDay(slotB);
+        // if we don't share a day(i.e., MO = MO, but also MO(includes Friday) and FR)
+        // then we can skip because we do not care
+        if(!dayOverlap(dayA, courseAIsLec, dayB, courseBIsLec)){
+            return false;
+        }
 
-        return true;
+        // getting the start mins and then adding on the duration. thus, we can check for overlap
+        int startMinCourseA = getStartingMinutes(slotA);
+        int endMinCourseA = startMinCourseA + getDurationOfCourseInMins(dayA, courseAIsLec);
+        int startMinCourseB = getStartingMinutes(slotB);
+        int endMinCourseB = startMinCourseB + getDurationOfCourseInMins(dayB, courseBIsLec);
+
+        return startMinCourseA < endMinCourseB && startMinCourseB < endMinCourseA;
+    }
+
+    /**
+     * if we don't share a day(i.e., MO = MO, but also MO(includes Friday) and FR),
+     * then return true
+     */
+    public boolean dayOverlap(String dayA, boolean courseAIsLec, String dayB, boolean courseBIsLec){
+        if (dayA.equals(dayB)) {
+            return true;
+        }
+      
+        // MO has mon/wed/fri, thus, we need to check FR is a tutorial. does not matter if it is a lec
+        if (courseAIsLec && dayA.equals("MO") && !courseBIsLec && dayB.equals("FR")) {
+            return true;
+        }
+        // same thing but for course B
+        if (courseBIsLec && dayB.equals("MO") && !courseAIsLec && dayA.equals("FR")) {
+            return true;
+        }
+        return false;
+
+    }
+    /**
+     * We need to determine how long lec or tut are based on the 
+     * the day it is and if it is a lec or tut
+     */
+    public int getDurationOfCourseInMins(String day, boolean isLec) {
+        // TODO(shenukp1) Nov 28, 2026: a bit of magic numbers but the comments will suffice for now
+        if (isLec) {
+            if (day.equals("TU")) return 90;  // Lecture TU = 90 mins
+            return 60;                        // Lecture MO = 60 mins 
+        } else {
+            if (day.equals("FR")) return 120; // Tutorial FR = 120 mins
+            return 60;                        // Tutorial MO or TU = 60 mins.
+        }
+    }
+    /**
+     * A function that gets the day(i.e., MO,TU,FR)
+     */
+    public String getDay(String slotTime) {
+        String[] parts = slotTime.split(",");
+        String day = parts[0].strip();
+        if(!POSSIBLE_TIME_SLOT_DAYS.contains(day)){
+            throw new IllegalArgumentException("getDay: day={"+day+"} is not a valid day.");
+        }
+
+        return day;
+    }
+    /**
+     * A function that returns the starting minutes from 0 to the time.
+     * This way, we can compare overlap because if a number is greater and between
+     * the starting+duration, we can assume that the course assigned is overlapping.
+     */
+    public int getStartingMinutes(String slotTime) {
+        String[] parts = slotTime.split(",");
+        String[] hourAndMin = parts[1].strip().split(":");
+
+        int hours = Integer.parseInt(hourAndMin[0].strip());
+        int minutes = Integer.parseInt(hourAndMin[1].strip());
+        return hours * 60 + minutes;
     }
     
     public boolean isLecture(String courseId) {
@@ -261,5 +344,7 @@ public class HardConstraintChecker{
         }
         return data.tutorials.containsKey(courseId);
     }
+
+
 
 }
