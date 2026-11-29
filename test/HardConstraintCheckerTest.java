@@ -301,13 +301,38 @@ class HardConstraintCheckerTest {
                 """);
         Schedule schedule = new Schedule();
 
-        // MO, 8:00 (60min duration) and TU, 8:00 (90 min duration) but they are on different days so there is no overlap
-        // FR, 10:00 (120min duration) shares Friday with MO at 8:00 but the times do not overlap since Friday starts at
+        // `MO, 8:00` (60min duration) and `TU, 8:00` (90 min duration) but they are on different days so there is no overlap
+        // `FR, 10:00` (120min duration) shares Friday with `M0, 8:00` but the times do not overlap since Friday starts at
         // thus none of them overlap and this should be valid
         schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
         schedule.assign.put("CPSC 231 LEC 02", "TU, 8:00");
         schedule.assign.put("CPSC 231 LEC 01 TUT 01", "FR, 10:00");
 
         assertTrue(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenNotCompatibleCoursesDoNotOverlap() throws IOException {
+        HardConstraintChecker checker = createChecker(BASE_INPUT + """
+                Not compatible:
+                CPSC 231 LEC 01, CPSC 231 LEC 02
+                """);
+        Schedule schedule = new Schedule();
+        // they are not compatible, but `MO, 8:00` and `MO, 9:00` do not overlap, thus this should be valid
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 231 LEC 02", "MO, 9:00");
+        assertTrue(checker.isValid(schedule));
+    }
+    @Test
+    void failsWhenNotCompatibleCoursesOverlapSameSlot() throws IOException {
+        HardConstraintChecker checker = createChecker(BASE_INPUT + """
+                Not compatible:
+                CPSC 231 LEC 01, CPSC 231 LEC 02
+                """);
+        Schedule schedule = new Schedule();
+        // both are in `MO, 8:00` and they are not compatible, thus this should fail
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 231 LEC 02", "MO, 8:00");
+        assertFalse(checker.isValid(schedule));
     }
 }

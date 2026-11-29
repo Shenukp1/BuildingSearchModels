@@ -69,7 +69,7 @@ public class HardConstraintChecker{
         if(!checkLecAndTutCapacity(schedule)) return false;
         if(!checkPartialAssignments(schedule)) return false;
         if(!checkUnwanted(schedule)) return false;
-        if(!courseOverlapCheck(schedule)) return false;
+        if(!isAllowedCourseOverlap(schedule)) return false;
 
         return true;
     }
@@ -192,7 +192,7 @@ public class HardConstraintChecker{
      * TODO(shenukp1) Nov 28, 2026: I think for the or-tree we need to overload this
      * function, such that, we know which of the [1] we failed within
      */
-    public boolean courseOverlapCheck(Schedule schedule){
+    public boolean isAllowedCourseOverlap(Schedule schedule){
         ArrayList<String> assignedCourses = new ArrayList<>(schedule.assign.keySet());
         // loop through the schedule and find 2 courses(i.e. lec or tut),
         // if they do not overlap, we will continue, else we do the checks[1]
@@ -215,9 +215,11 @@ public class HardConstraintChecker{
                 // thus we skip this pairing.
                 if(!checkSlotOverlap(slotA, courseAIsLec, slotB, courseBIsLec)){
                     continue;
-                } else{
-                    return false;
-                }
+                } 
+
+                // else we check [1]
+                if(isNotCompatible(courseA, courseB)) return false; // not compatible, then we cannot overlap
+
 
             }
         }
@@ -343,6 +345,19 @@ public class HardConstraintChecker{
             return true;
         }
         return data.tutorials.containsKey(courseId);
+    }
+    /**
+     * simply check if the course is in the notCompatible list and then
+     * check if the not compatibility is bidirectional
+     */
+    public boolean isNotCompatible(String courseA, String courseB) {
+        if (data.notCompatible.containsKey(courseA) && data.notCompatible.get(courseA).contains(courseB)) {
+            return true;
+        }
+        if (data.notCompatible.containsKey(courseB) && data.notCompatible.get(courseB).contains(courseA)) {
+            return true;
+        }
+        return false;
     }
 
 
