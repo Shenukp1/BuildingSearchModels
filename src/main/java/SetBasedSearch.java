@@ -2,8 +2,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
-import models.Slot;
 import java.nio.file.*;
+import java.util.Random;
+import models.Schedule;
 
 /**
  * IMPORTANT(shenukp1) Nov 23, 2026:
@@ -107,32 +108,50 @@ public class SetBasedSearch {
 
 //place to keep all the schedules
 int maxSchedule = 1000;
-HashMap <Schedule,Integer> schedules = new HashMap<>();
+HashSet <Schedule> schedules = new HashSet<>();
 
-schedules.put(slotBeta, score(slotBeta));
+schedules.add(slotBeta);
 
 //start- setbased search
     boolean condition = false;
     while (!condition) { 
 //start- generating slot using mutation and crossover
 
-        if(!schedules.isEmpty()) 
-   Schedule slotChanged1 = mutation(select_random(schedules));
-            int score1 = score(slotChanged1);
-            schedules.put(slotChanged1, score1);
+        if(!schedules.isEmpty()){
+           Schedule slotChanged1 = Mutator.mutate(select_random(schedules));
+
+            if (slotChanged1 != null) {
+                fmin(slotChanged1);
+                schedules.add(slotChanged1);
+            }
         }
-        if(!schedules.length<2)
+        if(schedules.size()>=2)
         {
-            Schedule slotChanged2 = crossover(select_2_random(schedules));
-            int score2 = score(slotChanged2);
-            schedules.put(slotChanged2, score2);
+           Schedule slotChanged2 = Crossover.crossover(select_2_random(schedules));
+
+            if (slotChanged2 != null) {
+                fmin(slotChanged2);
+                schedules.add(slotChanged2);
+            }
         }
 //end- generating slot using mutation and crossover
         
-        trim(schedules);
+        trim(schedules, maxSchedule);
 
         condition=true;
     }
 //end- setbased search
     }
+
+    public static Schedule select_random(HashSet<Schedule> schedules) {
+    if (schedules.isEmpty()) {
+        return null;
+    }
+
+    List<Schedule> scheduleList = new ArrayList<>(schedules);
+    Random random = new Random();
+    return scheduleList.get(random.nextInt(scheduleList.size()));
+    }
+
+
 }
