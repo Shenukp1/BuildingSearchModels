@@ -220,6 +220,15 @@ public class HardConstraintChecker{
                 // else we check [1]
                 if(isNotCompatible(courseA, courseB)) return false; // not compatible, then we cannot overlap
 
+                // now we check if lec and tut/labs overlap
+                if (courseAIsLec && !courseBIsLec && tutorialBelongsToLecture(courseB, courseA)) return false;
+                if (courseBIsLec && !courseAIsLec && tutorialBelongsToLecture(courseA, courseB)) return false;
+
+                // then if two courses are 500 level
+                if (courseAIsLec && courseBIsLec && is500Level(courseA) && is500Level(courseB)) return false;
+
+                // then [1] point 4
+                if(isSpecialBookingConflict(courseA, courseB)) return false;
 
             }
         }
@@ -229,6 +238,16 @@ public class HardConstraintChecker{
     /**
      * Helper functions
      */
+    /**
+     * CPSC 851 cannot overlap with CPSC 351, and CPSC 913 with CPSC 413
+     */
+    private boolean isSpecialBookingConflict(String courseA, String courseB) {
+        if (courseA.startsWith("CPSC 851") && courseB.startsWith("CPSC 351")) return true;
+        if (courseB.startsWith("CPSC 851") && courseA.startsWith("CPSC 351")) return true;
+        if (courseA.startsWith("CPSC 913") && courseB.startsWith("CPSC 413")) return true;
+        if (courseB.startsWith("CPSC 913") && courseA.startsWith("CPSC 413")) return true;
+        return false;
+    }
 
     /**
      * Check whether courseA slot time overlaps with courseB slot time.
@@ -356,6 +375,41 @@ public class HardConstraintChecker{
         }
         if (data.notCompatible.containsKey(courseB) && data.notCompatible.get(courseB).contains(courseA)) {
             return true;
+        }
+        return false;
+    }
+
+    public boolean tutorialBelongsToLecture(String tutId, String lecId) {
+        // for example, if a lecture was `CPSC 231 LEC 01`
+        // then a tut will start with `CPSC 231 LEC 01 space` -> `"CPSC 231 LEC 01 TUT 02"`
+        if (tutId.startsWith(lecId + " ")) {
+            return true;
+        }
+        // this is because SENG does not follow the same grammar. kind of tuff lol
+        if (!tutId.contains(" LEC ")) {
+            return getCoursePrefix(tutId).equals(getCoursePrefix(lecId));
+        }
+        return false;
+    }
+    public String getCoursePrefix(String courseId) {
+        String[] parts = courseId.strip().split("\\s+");
+        if (parts.length >= 2) {
+            String courseName = parts[0] + " " + parts[1]; // i.e., SENG 300
+            return courseName;
+        }
+        return courseId;
+    }
+
+    public boolean is500Level(String courseId) {
+        // WARNING(shenukp1) Nov 28, 2026: 
+        // we want to strip the string for any number of spaces,
+        // and unfortunely since we do not have the grammar(i.e., a regex), we will
+        // assume that the first part is the course id and the second is the course number
+        String[] parts = courseId.strip().split("\\s+");
+        if (parts.length >= 2) {
+            String courseNumber = parts[1];
+            // based on the spec that says 5XX
+            return courseNumber.length() == 3 && courseNumber.startsWith("5");
         }
         return false;
     }

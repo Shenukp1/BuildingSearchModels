@@ -165,6 +165,7 @@ class HardConstraintCheckerTest {
 
   
     /**
+     * //////////////////////////////////////////////
      *  Constraint 2: Partial Assignments
      */
 
@@ -215,6 +216,7 @@ class HardConstraintCheckerTest {
 
 
     /**
+     * //////////////////////////////////////////////
      * Constraint 3: unwanted 
      * Checking if a lec or tut is placed into an unwanted slot
      */
@@ -263,6 +265,7 @@ class HardConstraintCheckerTest {
     }
 
     /**
+     * //////////////////////////////////////////////
      * Constraint 4: overlap check (no overlap cases)
      * Checking if courses that do not overlap pass isValid
      */
@@ -333,6 +336,189 @@ class HardConstraintCheckerTest {
         // both are in `MO, 8:00` and they are not compatible, thus this should fail
         schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
         schedule.assign.put("CPSC 231 LEC 02", "MO, 8:00");
+        assertFalse(checker.isValid(schedule));
+    }
+
+    /**
+     * Constraint 4: a lec cannot overlap with its own tut
+     */
+    @Test
+    void failsWhenLectureOverlapsWithOwnTutorial() throws IOException {
+        HardConstraintChecker checker = createChecker(BASE_INPUT);
+        Schedule schedule = new Schedule();
+
+        // both are for CPSC 231 LEC 01 and placed in `MO, 8:00`, thus this should fail
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 231 LEC 01 TUT 01", "MO, 8:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
+
+    @Test
+    void failsWhenSengLectureOverlapsWithOwnTutorial() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                SengOwnTutTest
+
+                Lecture slots:
+                MO, 8:00, 2, 0, 1
+
+                Tutorial slots:
+                MO, 8:00, 2, 0, 1
+
+                Lectures:
+                SENG 300 LEC 01, false
+
+                Tutorials:
+                SENG 300 TUT 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // SENG tut does not have `LEC` in its name, so it belongs to SENG 300 LEC 01
+        // both are in `MO, 8:00`, thus this should fail
+        schedule.assign.put("SENG 300 LEC 01", "MO, 8:00");
+        schedule.assign.put("SENG 300 TUT 01", "MO, 8:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenLectureOverlapsWithDifferentSectionTutorial() throws IOException {
+        HardConstraintChecker checker = createChecker(BASE_INPUT);
+        Schedule schedule = new Schedule();
+
+        // CPSC 231 LEC 02 TUT 01 belongs to LEC 02, not LEC 01, thus overlapping with LEC 01 is valid
+        schedule.assign.put("CPSC 231 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 231 LEC 02 TUT 01", "MO, 8:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
+
+    /**
+     * Constraint 4: 5XX level lectures cannot overlap with each other
+     */
+    @Test
+    void failsWhenTwo500LevelLecturesOverlap() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                Level500OverlapTest
+
+                Lecture slots:
+                MO, 8:00, 2, 0, 1
+
+                Lectures:
+                CPSC 501 LEC 01, false
+                CPSC 502 LEC 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // both are 500-level lectures in `MO, 8:00`, thus this should fail
+        schedule.assign.put("CPSC 501 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 502 LEC 01", "MO, 8:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenTwo500LevelLecturesDoNotOverlap() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                Level500NoOverlapTest
+
+                Lecture slots:
+                MO, 8:00, 2, 0, 1
+                MO, 9:00, 2, 0, 1
+
+                Lectures:
+                CPSC 501 LEC 01, false
+                CPSC 502 LEC 01, false
+                """);
+        Schedule schedule = new Schedule();
+
+        // both are 500-level lectures, but `MO, 8:00` and `MO, 9:00` do not overlap, thus this should be valid
+        schedule.assign.put("CPSC 501 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 502 LEC 01", "MO, 9:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
+
+    /**
+     * Constraint 4.4: CPSC 851 cannot overlap with CPSC 351, and CPSC 913 cannot overlap with CPSC 413
+     */
+    @Test
+    void failsWhenCpsc351OverlapsWithCpsc851() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                SpecialBooking351OverlapTest
+
+                Lecture slots:
+                TU, 17:00, 2, 0, 1
+
+                Tutorial slots:
+                TU, 18:00, 2, 0, 1
+
+                Lectures:
+                CPSC 351 LEC 01, false
+                """);
+        Schedule schedule = new Schedule();
+        // WARNING(shenukp1) Nov 28, 2026: parser auto adds CPSC 851 as a partial assignment in `TU, 18:00`
+        // CPSC 851 length of duration is 60mins, as in from 18 to 19
+        // `TU, 17:00` lec is 90 mins, as in 17 to 18:30, so it overlaps with CPSC 851, thus this should fail
+        schedule.assign.put("CPSC 851", "TU, 18:00");
+        schedule.assign.put("CPSC 351 LEC 01", "TU, 17:00");
+
+        assertFalse(checker.isValid(schedule));
+    }
+
+    @Test
+    void validWhenCpsc351DoesNotOverlapWithCpsc851() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                SpecialBooking351ValidTest
+
+                Lecture slots:
+                MO, 8:00, 2, 0, 1
+
+                Tutorial slots:
+                TU, 18:00, 2, 0, 1
+
+                Lectures:
+                CPSC 351 LEC 01, false
+                """);
+        Schedule schedule = new Schedule();
+        
+        // CPSC 851 is in `TU, 18:00` and CPSC 351 LEC 01 is in `MO, 8:00`, no overlap, thus this should be valid
+        schedule.assign.put("CPSC 851", "TU, 18:00");
+        schedule.assign.put("CPSC 351 LEC 01", "MO, 8:00");
+
+        assertTrue(checker.isValid(schedule));
+    }
+
+    @Test
+    void failsWhenCpsc413TutorialOverlapsWithCpsc913() throws IOException {
+        HardConstraintChecker checker = createChecker("""
+                Name:
+                SpecialBooking413OverlapTest
+
+                Lecture slots:
+                MO, 8:00, 2, 0, 1
+
+                Tutorial slots:
+                TU, 18:00, 2, 0, 1
+
+                Lectures:
+                CPSC 413 LEC 01, false
+
+                Tutorials:
+                CPSC 413 LEC 01 TUT 01, false
+                """);
+        Schedule schedule = new Schedule();
+        // WARNING(shenukp1) Nov 28, 2026: parser auto adds CPSC 913 in `TU, 18:00`
+        // and CPSC 413 tut is also in `TU, 18:00`, thus this should fail
+        schedule.assign.put("CPSC 913", "TU, 18:00");
+        schedule.assign.put("CPSC 413 LEC 01", "MO, 8:00");
+        schedule.assign.put("CPSC 413 LEC 01 TUT 01", "TU, 18:00");
+
         assertFalse(checker.isValid(schedule));
     }
 }
