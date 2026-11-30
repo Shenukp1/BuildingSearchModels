@@ -85,15 +85,38 @@ public class OrTreeGeneratorTest {
     @Test
     void testGenerateSchedule() throws IOException {
         InputFileParsedData data = getData(BASE_INPUT);
+
         HardConstraintChecker checker = new HardConstraintChecker(data);
         OrTreeGenerator generator = new OrTreeGenerator(data);
-        Schedule schedule = generator.generate(data);
-        assertNotNull(schedule);
-        assertTrue(checker.isValid(schedule));
-        assertTrue(!schedule.assign.keySet().isEmpty() || schedule.assign.keySet().stream().allMatch(key -> data.lectures.containsKey(key) || data.tutorials.containsKey(key)));
-        for (String key : schedule.assign.keySet()) {
-            String timeSlot = schedule.assign.get(key);
-            System.out.println("Assigned " + key + " to " + timeSlot);
+
+        // To ensure randomization is not hiding errors,
+        // run multiple times
+        for (int i = 0; i < 30; i++) {
+            Schedule schedule = generator.generate(data);
+            assertNotNull(schedule);
+            assertTrue(checker.isValid(schedule));
+
+            // Every lecture must be assigned
+            assertTrue(data.lectures.keySet().stream()
+                .allMatch(key -> schedule.assign.containsKey(key)),
+                "Not all lectures have been assigned");
+
+            // Every tutorial must be assigned
+            assertTrue(data.tutorials.keySet().stream()
+                .allMatch(key -> schedule.assign.containsKey(key)),
+                "Not all tutorials have been assigned");
+
+            // No unexpected assignments
+            assertTrue(schedule.assign.keySet().stream()
+                .allMatch(key -> data.lectures.containsKey(key)
+                            || data.tutorials.containsKey(key)),
+                "Schedule contains unknown lecture/tutorial assignments");
+
+            // Print assignments
+            for (String key : schedule.assign.keySet()) {
+                String timeSlot = schedule.assign.get(key);
+                System.out.println("Assigned " + key + " to " + timeSlot);
+            }
         }
     }
 }

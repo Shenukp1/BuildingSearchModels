@@ -42,4 +42,8 @@ public class Schedule {
         return Objects.hash(this.assign);
     }
 
+    public Schedule copy(){
+        return new Schedule(this);
+    }
+
 }
