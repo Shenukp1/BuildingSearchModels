@@ -127,7 +127,7 @@ schedules.add(slotBeta);
         }
         if(schedules.size()>=2)
         {
-           Schedule slotChanged2 = Crossover.crossover(select_2_random(schedules));
+           Schedule slotChanged2 = crossover(select_2_random(schedules));
 
             if (slotChanged2 != null) {
                 fmin(slotChanged2);
@@ -152,6 +152,127 @@ schedules.add(slotBeta);
     Random random = new Random();
     return scheduleList.get(random.nextInt(scheduleList.size()));
     }
+    
+    public static List<Schedule> select_2_random(HashSet<Schedule> schedules) {
+        if (schedules.size() < 2) {
+            return null;
+        }
+
+        List<Schedule> scheduleList = new ArrayList<>(schedules);
+        Random random = new Random();
+
+        Collections.shuffle(scheduleList, random);
+
+        return scheduleList.subList(0, 2);
+    }
+
+    public static Schedule crossover(List<Schedule> parents, InputFileParsedData data) {
+        if (parents == null || parents.size() != 2) {
+            return null;
+        }
+
+        HardConstraintChecker validator = new HardConstraintChecker(data);
+
+        Schedule parent1 = new Schedule(parents.get(0));
+        Schedule parent2 = new Schedule(parents.get(1));
+        Schedule child = new Schedule();
+
+        ArrayList<String> visitedCourse = new ArrayList<>();
+
+    //run until there are no lectures or tutorials left to assign
+        while (!parent1.assign.isEmpty() || !parent2.assign.isEmpty()) {
+
+        //?-randomly choose a valid lecture or tutorial from either parents
+            Schedule selectedParent = random.nextBoolean() ? parent1 : parent2;
+            if (selectedParent.assign.isEmpty()) {//just in case, could delete
+                selectedParent = (selectedParent == parent1) ? parent2 : parent1;
+            }
+            List<String> courses = new ArrayList<>(selectedParent.assign.keySet());
+            String course = courses.get(random.nextInt(courses.size()));
+            String slot = selectedParent.assign.get(course);
+        //--Finished randomly choosing course
 
 
+        // Test adding the assignment
+            Schedule trial = new Schedule(child);
+            trial.assign.put(course, slot);
+
+            if (!validator.isValid(trial)) {
+                trial.assign.remove(course, slot);
+                selectedParent = (selectedParent == parent1) ? parent2 : parent1;
+                slot=selectedParent.assign.get(course);
+                trial.assign.add(course, slot);
+
+                if (!validator.isValid(trial)){
+                    visitedCourse.add(course);
+                    parent1.assign.remove(course);
+                    parent2.assign.remove(course);
+                    continue;
+                }
+            }
+            
+            if(!trial.equals(parent1)&&!trial.equals(parent2)){
+
+                // Add to child
+                child.assign.put(course, slot);
+
+                // Remove from BOTH parents
+                parent1.assign.remove(course);
+                parent2.assign.remove(course);
+            }
+        }
+
+        //insert the courses that failed assignment from both parents into random spot
+        while (!visitedCourse.isEmpty()) {
+
+            // Randomly select a course that failed crossover
+            int courseIndex = random.nextInt(visitedCourse.size());
+            String course = visitedCourse.get(courseIndex);
+
+            // Get available slots for this course
+            List<Slot> availableSlots;
+
+            if (data.lectures.containsKey(course)) {
+                availableSlots = new ArrayList<>(
+                    data.slots.get(InputFileParsedData.LEC)
+                );
+            } else {
+                availableSlots = new ArrayList<>(
+                    data.slots.get(InputFileParsedData.TUT)
+                );
+            }
+
+            // Randomize slot selection
+            Collections.shuffle(availableSlots, random);
+
+            boolean assigned = false;
+
+            for (Slot slot : availableSlots) {
+
+                String timeSlot = slot.timeSlot;
+
+                // Test assignment
+                Schedule trial = new Schedule(child);
+                trial.assign.put(course, timeSlot);
+
+                if (validator.isValid(trial)) {
+
+                    // Valid assignment
+                    child.assign.put(course, timeSlot);
+                    assigned = true;
+                    break;
+                }
+            }
+
+            // Remove course from visited list whether assigned or not
+            visitedCourse.remove(courseIndex);
+
+            if (!assigned) {
+                System.out.println("Could not assign: " + course);
+                return null;
+            }
+        }
+
+        return child;
+    }
 }
