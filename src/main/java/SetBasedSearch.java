@@ -118,7 +118,7 @@ schedules.add(slotBeta);
 //start- generating slot using mutation and crossover
 
         if(!schedules.isEmpty()){
-           Schedule slotChanged1 = Mutator.mutate(select_random(schedules));
+           Schedule slotChanged1 = Mutator.mutate(select_random(schedules), parseddata);
 
             if (slotChanged1 != null) {
                 fmin(slotChanged1);
@@ -127,7 +127,7 @@ schedules.add(slotBeta);
         }
         if(schedules.size()>=2)
         {
-           Schedule slotChanged2 = crossover(select_2_random(schedules));
+           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
 
             if (slotChanged2 != null) {
                 fmin(slotChanged2);
