@@ -81,4 +81,21 @@ public class InputFileParsedData {
             System.out.println("  " + p.slotTime + " -> " + p.courseId + " (value=" + p.preference + ")");
         }
     }
+
+    public InputFileParsedData copy() {
+        InputFileParsedData copy = new InputFileParsedData();
+        copy.name = this.name;
+        copy.slots = new HashMap<>();
+        copy.slots.put(LEC, new ArrayList<>(this.slots.get(LEC)));
+        copy.slots.put(TUT, new ArrayList<>(this.slots.get(TUT)));
+        copy.lectures = new HashMap<>(this.lectures);
+        copy.tutorials = new HashMap<>(this.tutorials);
+        copy.notCompatible = new HashMap<>(this.notCompatible);
+        copy.unwanted = new HashMap<>(this.unwanted);
+        copy.partialAssignments = new HashMap<>(this.partialAssignments);
+        copy.preAssigned = new HashMap<>(this.preAssigned);
+        copy.pairs = new HashMap<>(this.pairs);
+        copy.preferences = new ArrayList<>(this.preferences);
+        return copy;
+    }
 }
