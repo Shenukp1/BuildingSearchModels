@@ -101,8 +101,8 @@ public class SetBasedSearch {
 
 //start- or_tree
     //create a list of slots
-        Schedule slotPrime = new Schedule(); //mock schedule class to demonstrate the position of schedule
-        Schedule slotBeta = or_tree(slotPrime);
+        OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
+        Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
 //end- or_tree
 
 
@@ -141,6 +141,22 @@ schedules.add(slotBeta);
         condition=true;
     }
 //end- setbased search
+    }
+
+//start - helper functions
+
+    public static void trim(ArrayList<Schedule>schedules, int maxSchedule){
+        while(schedules.size()<maxSchedule){
+            int max = -1;
+            Schedule aSchedule = null;
+            for(Schedule schedule: schedules){
+                if(schedule.evalScore>max){
+                    max = schedule.evalScore;
+                    aSchedule = schedule;
+                }
+            }
+            schedules.remove(aSchedule);
+        }
     }
 
     public static Schedule select_random(HashSet<Schedule> schedules) {
