@@ -1,3 +1,4 @@
+import java.lang.reflect.Array;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -105,7 +106,7 @@ public class SetBasedSearch {
     //create a list of slots
         OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
         Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
-        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata.getInputFileParsedData());
 //end- or_tree
 
 
@@ -124,7 +125,7 @@ schedules.add(slotBeta);
            Schedule slotChanged1 = Mutator.mutate(parseddata.getInputFileParsedData(),select_random(schedules));
 
             if (slotChanged1 != null) {
-                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata.getInputFileParsedData());
                 schedules.add(slotChanged1);
             }
         }
@@ -133,7 +134,7 @@ schedules.add(slotBeta);
            Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata.getInputFileParsedData());
 
             if (slotChanged2 != null) {
-                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata.getInputFileParsedData());
                 schedules.add(slotChanged2);
             }
         }
@@ -163,15 +164,53 @@ schedules.add(slotBeta);
         InputFileParsedData data
     ) {
         int penalty = 0;
+            int missingLectures = 0;
+            int missingTutorials = 0;
 
         // TODO: Calculate missing lectures and tutorials
         // Example:
-        int missingLectures, missingTutorials;
-
-        for () {
-            
-        }
         
+        HashMap < String, ArrayList<Integer> > countedSchedule = new HashMap<>();
+
+        for (Map.Entry<String, String> entry : schedule.entrySet()) {
+            String course = entry.getKey();
+            String slottime = entry.getValue();
+
+            //creating a structure to contain {slot : [lecture, tutorial]}
+            if(countedSchedule.containsKey(slottime)){
+                if(course.contains("TUT") || course.contains("LAB")){
+                            countedSchedule.get(slottime).set(0, countedSchedule.get(slottime).get(1) + 1);
+                }else{
+                            countedSchedule.get(slottime).set(0, countedSchedule.get(slottime).get(0) + 1);
+                }
+            }
+            else{
+                //initialize if the key does not exist
+                if(course.contains("TUT") || course.contains("LAB")){
+                    countedSchedule.put(slottime, new ArrayList<>(Arrays.asList(0,1)));
+                }else{
+                    countedSchedule.put(slottime, new ArrayList<>(Arrays.asList(1,0)));
+                }
+            }
+        }
+
+        // slots = {lec/tut : list of slot}
+        for (Slot lec : data.slots.get("lec")) {
+            if(countedSchedule.containsKey(lec.timeSlot)){
+                    missingLectures += lec.min - countedSchedule.get(lec.timeSlot).get(0);
+            }else{
+                missingLectures += lec.min;
+            }
+        }
+
+        for (Slot tut : data.slots.get("tut")) {
+            if(countedSchedule.containsKey(tut.timeSlot)){
+                    missingTutorials += tut.min - countedSchedule.get(tut.timeSlot).get(1);
+            }else{
+                    missingTutorials += tut.min;
+            }
+        }
+
         penalty += missingLectures * penlecturemin;
         penalty += missingTutorials * pentutorialmin;
 
@@ -198,7 +237,8 @@ schedules.add(slotBeta);
 
         // TODO: Calculate the number of unfulfilled pairs
         // Example:
-        // penalty += unfulfilledPairs * pennotpaired;
+        
+        penalty += unfulfilledPairs * pennotpaired;
 
         return penalty;
     }
