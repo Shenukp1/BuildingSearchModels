@@ -103,6 +103,7 @@ public class SetBasedSearch {
     //create a list of slots
         OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
         Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
+        fmin(slotBeta);
 //end- or_tree
 
 
@@ -118,7 +119,7 @@ schedules.add(slotBeta);
 //start- generating slot using mutation and crossover
 
         if(!schedules.isEmpty()){
-           Schedule slotChanged1 = Mutator.mutate(select_random(schedules), parseddata);
+           Schedule slotChanged1 = Mutator.mutate(parseddata.getInputFileParsedData(),select_random(schedules));
 
             if (slotChanged1 != null) {
                 fmin(slotChanged1);
@@ -127,7 +128,7 @@ schedules.add(slotBeta);
         }
         if(schedules.size()>=2)
         {
-           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
+           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata.getInputFileParsedData());
 
             if (slotChanged2 != null) {
                 fmin(slotChanged2);
