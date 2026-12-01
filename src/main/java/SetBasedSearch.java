@@ -103,7 +103,7 @@ public class SetBasedSearch {
     //create a list of slots
         OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
         Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
-        fmin(slotBeta);
+        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
 //end- or_tree
 
 
@@ -122,7 +122,7 @@ schedules.add(slotBeta);
            Schedule slotChanged1 = Mutator.mutate(parseddata.getInputFileParsedData(),select_random(schedules));
 
             if (slotChanged1 != null) {
-                fmin(slotChanged1);
+                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
                 schedules.add(slotChanged1);
             }
         }
@@ -131,7 +131,7 @@ schedules.add(slotBeta);
            Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata.getInputFileParsedData());
 
             if (slotChanged2 != null) {
-                fmin(slotChanged2);
+                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
                 schedules.add(slotChanged2);
             }
         }
@@ -145,6 +145,75 @@ schedules.add(slotBeta);
     }
 
 //start - helper functions
+
+    public static void fmin(Schedule schedule, int wminfilled, int wpref, int wpair, int wsecdiff, int penlecturemin, int pentutorialmin, int pennotpaired, int pensection, InputFileParsedData data){
+    schedule.evalScore =
+          evalMinfilled(schedule, penlecturemin, pentutorialmin, data) * wminfilled
+        + evalPref(schedule, data) * wpref
+        + evalPair(schedule, pennotpaired, data) * wpair
+        + evalSecdiff(schedule, pensection, data) * wsecdiff;
+    }
+
+    public static int evalMinfilled(
+        Schedule schedule,
+        int penlecturemin,
+        int pentutorialmin,
+        InputFileParsedData data
+    ) {
+        int penalty = 0;
+
+        // TODO: Calculate missing lectures and tutorials
+        // Example:
+        int missingLectures, missingTutorials;
+
+        for () {
+            
+        }
+        
+        penalty += missingLectures * penlecturemin;
+        penalty += missingTutorials * pentutorialmin;
+
+        return penalty;
+    }
+
+    public static int evalPref(
+        Schedule schedule,
+        InputFileParsedData data) {
+        int penalty = 0;
+
+        // TODO: Calculate preference violations
+        // Use preference values from the input file.
+
+        return penalty;
+    }
+
+    public static int evalPair(
+        Schedule schedule,
+        int pennotpaired,
+        InputFileParsedData data
+    ) {
+        int penalty = 0;
+
+        // TODO: Calculate the number of unfulfilled pairs
+        // Example:
+        // penalty += unfulfilledPairs * pennotpaired;
+
+        return penalty;
+    }
+
+    public static int evalSecdiff(
+        Schedule schedule,
+        int pensection,
+        InputFileParsedData data
+    ) {
+        int penalty = 0;
+
+        // TODO: Calculate section difference violations
+        // Example:
+        // penalty += sectionViolations * pensection;
+
+        return penalty;
+    }
 
     public static void trim(ArrayList<Schedule>schedules, int maxSchedule){
         while(schedules.size()<maxSchedule){
