@@ -9,6 +9,7 @@ target/
 .project
 .settings/
 .vscode/
+src/main/java/oracleJdk-27
 
 # OS
 .DS_Store

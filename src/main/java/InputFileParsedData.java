@@ -2,7 +2,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
-
 import models.Preference;
 import models.Slot;
 
@@ -82,19 +81,20 @@ public class InputFileParsedData {
         }
     }
 
-    public HashMap<String, List<Slot>> deepCloneSlots() {
-        HashMap<String, List<Slot>> clonedSlots = new HashMap<String, List<Slot>>();
-
-        for (String key : this.slots.keySet()) {
-            List<Slot> clonedList = new ArrayList<>();
-
-            for (Slot slot : this.slots.get(key)) {
-                clonedList.add(new Slot(slot)); // Copy constructor
-            }
-
-            clonedSlots.put(key, clonedList);
-        }
-
-        return clonedSlots;
+    public InputFileParsedData copy() {
+        InputFileParsedData copy = new InputFileParsedData();
+        copy.name = this.name;
+        copy.slots = new HashMap<>();
+        copy.slots.put(LEC, new ArrayList<>(this.slots.get(LEC)));
+        copy.slots.put(TUT, new ArrayList<>(this.slots.get(TUT)));
+        copy.lectures = new HashMap<>(this.lectures);
+        copy.tutorials = new HashMap<>(this.tutorials);
+        copy.notCompatible = new HashMap<>(this.notCompatible);
+        copy.unwanted = new HashMap<>(this.unwanted);
+        copy.partialAssignments = new HashMap<>(this.partialAssignments);
+        copy.preAssigned = new HashMap<>(this.preAssigned);
+        copy.pairs = new HashMap<>(this.pairs);
+        copy.preferences = new ArrayList<>(this.preferences);
+        return copy;
     }
 }
