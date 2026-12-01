@@ -2,9 +2,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.nio.file.*;
 import java.util.Random;
 import models.Schedule;
+import models.Slot;
 
 /**
  * IMPORTANT(shenukp1) Nov 23, 2026:
@@ -188,6 +190,7 @@ schedules.add(slotBeta);
             return null;
         }
 
+        Random random = new Random();
         HardConstraintChecker validator = new HardConstraintChecker(data);
 
         Schedule parent1 = new Schedule(parents.get(0));
@@ -218,7 +221,7 @@ schedules.add(slotBeta);
                 trial.assign.remove(course, slot);
                 selectedParent = (selectedParent == parent1) ? parent2 : parent1;
                 slot=selectedParent.assign.get(course);
-                trial.assign.add(course, slot);
+                trial.assign.put(course, slot);
 
                 if (!validator.isValid(trial)){
                     visitedCourse.add(course);
