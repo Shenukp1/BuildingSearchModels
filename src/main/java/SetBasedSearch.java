@@ -1,11 +1,13 @@
-import java.lang.reflect.Array;
+import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.nio.file.*;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import models.Schedule;
 import models.Slot;
 
@@ -45,9 +47,6 @@ public class SetBasedSearch {
             return;
         }
         
-        String filename = args[0];
-
-
         int wminfilled, wpref, wpair, wsecdiff;
 
         int penlecturemin, pentutorialmin, pennotpaired, pensection;
@@ -68,7 +67,7 @@ public class SetBasedSearch {
             return;
         }
 
-        Path filepath = Paths.get(filename);
+        Path filepath;
 
         // checking if file path is correct
         try {
@@ -172,7 +171,7 @@ schedules.add(slotBeta);
         
         HashMap < String, ArrayList<Integer> > countedSchedule = new HashMap<>();
 
-        for (Map.Entry<String, String> entry : schedule.entrySet()) {
+        for (Map.Entry<String, String> entry : schedule.assign.entrySet()) {
             String course = entry.getKey();
             String slottime = entry.getValue();
 
@@ -234,10 +233,23 @@ schedules.add(slotBeta);
         InputFileParsedData data
     ) {
         int penalty = 0;
+        int unfulfilledPairs = 0;
 
         // TODO: Calculate the number of unfulfilled pairs
-        // Example:
-        
+        // pairs = {lec or tut : set of lecture or tutorials paired to it}
+        // get slot for the lec or tut
+        // find if corresponding lecture or tutorial for it exist in the same slot
+        for (String key : data.pairs.keySet()) {
+            Set<String> values = data.pairs.get(key);
+            String timeSlot = schedule.assign.get(key);
+
+                for(String course : values){
+                    if(schedule.assign.get(course).equals(timeSlot)){
+                        unfulfilledPairs += 1;
+                    }
+                }
+            }
+
         penalty += unfulfilledPairs * pennotpaired;
 
         return penalty;
@@ -257,7 +269,7 @@ schedules.add(slotBeta);
         return penalty;
     }
 
-    public static void trim(ArrayList<Schedule>schedules, int maxSchedule){
+    public static void trim(HashSet<Schedule>schedules, int maxSchedule){
         while(schedules.size()<maxSchedule){
             int max = -1;
             Schedule aSchedule = null;
