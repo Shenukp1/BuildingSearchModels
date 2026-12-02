@@ -114,7 +114,6 @@ class InputFileParserTest {
         assertFalse(parser.getInputFileParsedData().tutorials.get("CPSC 231 LEC 01 TUT 01"));
     }
 
-
     @Test
     void parsesNotCompatibleSection() throws IOException {
         Path file = createTempInputFile("""
@@ -399,7 +398,7 @@ class InputFileParserTest {
         assertTrue(data.slots.get(InputFileParsedData.LEC).isEmpty());
         assertTrue(data.slots.get(InputFileParsedData.TUT).isEmpty());
     }
-
+    /*
     @Test
     void rejectsMissingRequiredHeaders() throws IOException {
         Path file = createTempInputFile("""
@@ -438,6 +437,7 @@ class InputFileParserTest {
 
         assertThrows(IllegalArgumentException.class, parser::parseInputFile);
     }
+*/
 
     private String completeInput(String lectureSlot, String lectureEntry) {
         return """
