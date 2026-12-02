@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.nio.file.*;
 import java.util.Random;
+import java.util.Set;
+
 import models.Schedule;
 import models.Slot;
 
@@ -209,10 +211,43 @@ schedules.add(slotBeta);
         InputFileParsedData data
     ) {
         int penalty = 0;
+        // get set from hashset
+        Set<String> unsorted = schedule.assign.keySet();
+        // sort alphabetically so that c1 Lec01 is adjacent to c1 Lec02 if it exists
+        List<String> sorted = unsorted.stream().sorted().toList();
+        String curLecSec = "What is love";
+        List<String> curLecDT = new ArrayList<>();
+        String cKey;
+        String lID;
+        String lDT;
+        for(int i=0; i<sorted.size();i++){
+            cKey = sorted.get(i);
+            // for CPSC 433 LEC 01 this is CPSC 433 LEC , then tutorials would be
+            lID = cKey.substring(0, cKey.lastIndexOf(" "));
+            // ignore tutorials entirely
+            if(lID.endsWith("TUT") || lID.endsWith("LAB")){
+                continue;
+            }
+            // if same course as previous lec
+            if(lID.equals(curLecSec)){
+                // get time slot
+                lDT = schedule.assign.get(cKey);
+                // is that time slot in use by prev lec
+                if(curLecDT.contains(lDT)){
+                    penalty += pensection;
+                }
+                // it is now
+                else{
+                    curLecDT.add(lDT);
+                }
+            } // lecture but not same as previous lecture
+            else{
+                curLecSec = lID;
+                curLecDT.clear();
+            }
+        }
 
-        // TODO: Calculate section difference violations
-        // Example:
-        // penalty += sectionViolations * pensection;
+        // find all 
 
         return penalty;
     }
