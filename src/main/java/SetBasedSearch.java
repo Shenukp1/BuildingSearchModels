@@ -37,9 +37,6 @@ import models.Slot;
 //TODO(shenukp1) Nov 28, 2026: Is there a case that we can reach unsolvable for 
 // a certain input for a setbased search, if so, how can we handle that?
 public class SetBasedSearch {
-    public SetBasedSearch() {
-        System.out.println("hello world");
-    }
 
     public static void main(String[] args) {
 
@@ -115,7 +112,7 @@ public class SetBasedSearch {
             return;
         }
         InputFileParsedData parseddata = parser.getInputFileParsedData();
-
+        parseddata.printAll();
 //end- file parsing
 
 //start- or_tree
@@ -130,8 +127,9 @@ public class SetBasedSearch {
         int maxSchedule = 1000;
         HashSet <Schedule> schedules = new HashSet<>();
         for (int i = 0; i < maxSchedule; i++) {
+            System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
             Schedule initSchedule = generator.generate(parseddata);
-            fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+            // fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
             schedules.add(initSchedule);
         }
 
