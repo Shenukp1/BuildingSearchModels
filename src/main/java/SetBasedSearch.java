@@ -97,15 +97,16 @@ public class SetBasedSearch {
         //contains lectures and tutorial as <course ID, Alrequired>
         //contained as <lecture|tutorial, set(slots)>
         //except preferences that is an arraylist of tuples (course, slot)
-        InputFileParser parseddata = new InputFileParser(filepath);
+        InputFileParser parser = new InputFileParser(filepath);
+        InputFileParsedData parsedData = parser.getInputFileParsedData();
 
 //end- file parsing
 
 //start- or_tree
     //create a list of slots
-        OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
-        Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
-        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+        OrTreeGenerator generator = new OrTreeGenerator(parsedData);
+        Schedule slotBeta = generator.generate(parsedData);
+        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parsedData);
 //end- or_tree
 
 
@@ -121,7 +122,7 @@ schedules.add(slotBeta);
 //start- generating slot using mutation and crossover
 
         if(!schedules.isEmpty()){
-           Schedule slotChanged1 = Mutator.mutate(parseddata.getInputFileParsedData(),select_random(schedules));
+           Schedule slotChanged1 = Mutator.mutate(parsedData,select_random(schedules));
 
             if (slotChanged1 != null) {
                 fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
@@ -130,10 +131,10 @@ schedules.add(slotBeta);
         }
         if(schedules.size()>=2)
         {
-           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata.getInputFileParsedData());
+           Schedule slotChanged2 = crossover(select_2_random(schedules), parsedData);
 
             if (slotChanged2 != null) {
-                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, data);
                 schedules.add(slotChanged2);
             }
         }
