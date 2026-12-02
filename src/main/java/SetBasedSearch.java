@@ -164,15 +164,17 @@ public class SetBasedSearch {
             }
     //end- generating slot using mutation and crossover
             
-            int newMinEval = trim(schedules, maxSchedule);
+            Schedule newMinimalSchedule = trim(schedules, maxSchedule);
+            int newMinEval = newMinimalSchedule.evalScore;
             if (newMinEval == minimalEval) {
                 sameEvalCount++;
                 if (sameEvalCount >= 15) {
                     condition = true;
                 }
-            } else {
+            } else if (newMinEval < minimalEval) {
                 sameEvalCount = 0;
                 minimalEval = newMinEval;
+                minimalSchedule = newMinimalSchedule;
             }
             
         }
@@ -391,12 +393,19 @@ public class SetBasedSearch {
 
     }
 
-    public static int trim(HashSet<Schedule> schedules, int maxSchedule){
+    /**
+     * Trims the set of schedules to a maximum size and returns the schedule with the best evaluation score.
+     * If the number of schedules is less than or equal to maxSchedule, no trimming is performed.
+     * @param schedules
+     * @param maxSchedule
+     * @return
+     */
+    public static Schedule trim(HashSet<Schedule> schedules, int maxSchedule){
         List<Schedule> sortedByFitness = new ArrayList<>(schedules);
         sortedByFitness.sort(Comparator.comparingInt(s -> s.evalScore));
         schedules.clear();
         schedules.addAll(sortedByFitness.subList(0, Math.min(maxSchedule, sortedByFitness.size())));
-        return sortedByFitness.get(0).evalScore;
+        return sortedByFitness.get(0);
         
         
         // while(schedules.size() > maxSchedule){
