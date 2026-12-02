@@ -9,10 +9,14 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.nio.file.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.HashMap;
 
+import models.Preference;
 import models.Schedule;
 import models.Slot;
 
@@ -34,7 +38,6 @@ import models.Slot;
 //TODO(shenukp1) Nov 28, 2026: Is there a case that we can reach unsolvable for 
 // a certain input for a setbased search, if so, how can we handle that?
 public class SetBasedSearch {
-
     public SetBasedSearch() {
         System.out.println("hello world");
     }
@@ -52,6 +55,9 @@ public class SetBasedSearch {
             return;
         }
         
+        String filename = args[0];
+
+
         int wminfilled, wpref, wpair, wsecdiff;
 
         int penlecturemin, pentutorialmin, pennotpaired, pensection;
@@ -72,7 +78,7 @@ public class SetBasedSearch {
             return;
         }
 
-        Path filepath;
+        Path filepath = Paths.get(filename);
 
         // checking if file path is correct
         try {
@@ -176,55 +182,23 @@ schedules.add(slotBeta);
         InputFileParsedData data
     ) {
         int penalty = 0;
-            int missingLectures = 0;
-            int missingTutorials = 0;
 
-        // TODO: Calculate missing lectures and tutorials
-        // Example:
+        /*
+        TODO: Calculate missing lectures and tutorials
+        Example:
         
-        HashMap < String, ArrayList<Integer> > countedSchedule = new HashMap<>();
-
-        for (Map.Entry<String, String> entry : schedule.assign.entrySet()) {
-            String course = entry.getKey();
-            String slottime = entry.getValue();
-
-            //creating a structure to contain {slot : [lecture, tutorial]}
-            if(countedSchedule.containsKey(slottime)){
-                if(course.contains("TUT") || course.contains("LAB")){
-                            countedSchedule.get(slottime).set(0, countedSchedule.get(slottime).get(1) + 1);
-                }else{
-                            countedSchedule.get(slottime).set(0, countedSchedule.get(slottime).get(0) + 1);
-                }
-            }
-            else{
-                //initialize if the key does not exist
-                if(course.contains("TUT") || course.contains("LAB")){
-                    countedSchedule.put(slottime, new ArrayList<>(Arrays.asList(0,1)));
-                }else{
-                    countedSchedule.put(slottime, new ArrayList<>(Arrays.asList(1,0)));
-                }
-            }
+        int missingLectures, missingTutorials;
+        //missingLectures = for all slots s,
+        //  s.lecturemin - s.lectures.length
+        //  + s.tutorialmin - s.tutorials.length
+        for () {
+            
         }
-
-        // slots = {lec/tut : list of slot}
-        for (Slot lec : data.slots.get("lec")) {
-            if(countedSchedule.containsKey(lec.timeSlot)){
-                    missingLectures += lec.min - countedSchedule.get(lec.timeSlot).get(0);
-            }else{
-                missingLectures += lec.min;
-            }
-        }
-
-        for (Slot tut : data.slots.get("tut")) {
-            if(countedSchedule.containsKey(tut.timeSlot)){
-                    missingTutorials += tut.min - countedSchedule.get(tut.timeSlot).get(1);
-            }else{
-                    missingTutorials += tut.min;
-            }
-        }
-
+        
         penalty += missingLectures * penlecturemin;
         penalty += missingTutorials * pentutorialmin;
+        
+        */
 
         return penalty;
     }
@@ -232,12 +206,42 @@ schedules.add(slotBeta);
     public static int evalPref(
         Schedule schedule,
         InputFileParsedData data) {
-        int penalty = 0;
+        AtomicInteger penalty = new AtomicInteger();    //TODO: NOTE: this must be Atomic operation?
 
-        // TODO: Calculate preference violations
         // Use preference values from the input file.
 
-        return penalty;
+        //get reference to schedule (DA)'s assignments of lectures/tutorials to time slots
+        HashMap<String,String> assignments = schedule.assign;
+        ArrayList<Preference> preferences = data.preferences;
+
+        //sum penalties for failing to meet (soft constraint) preferences;
+        //O(n*m), where
+        // n is the number of assignments, and
+        // m is the number of preferences
+        assignments.forEach((typeID, dayAndTime) -> {
+            //TODO: NOTE: Preference is a DA with slotTime, preference, courseId (THIS
+            // IS NOT DOCUMENTED (if at all, WELL ENOUGH))
+            int penpref = 0;
+            //search for preference associated with current assignment typeID (courseId)
+            for(Preference preference : preferences) {
+                //get typeID associated with current preference
+                String prefTypeID = preference.courseId;
+                //check if this is the correct preference entry for the current
+                //assignment
+                if(typeID.equals(prefTypeID)) {
+                    //found correct preference entry; set preference penalty to
+                    // 0 if current assignment matches preference;
+                    // associated preference penalty otherwise
+                    penpref = (dayAndTime.equals(preference.slotTime))
+                            ? 0
+                            : preference.preference;
+                }
+            }
+            //add obtained penalty to penalty sum
+            penalty.addAndGet(penpref);
+        });
+
+        return penalty.get();
     }
 
     public static int evalPair(
@@ -246,24 +250,10 @@ schedules.add(slotBeta);
         InputFileParsedData data
     ) {
         int penalty = 0;
-        int unfulfilledPairs = 0;
 
         // TODO: Calculate the number of unfulfilled pairs
-        // pairs = {lec or tut : set of lecture or tutorials paired to it}
-        // get slot for the lec or tut
-        // find if corresponding lecture or tutorial for it exist in the same slot
-        for (String key : data.pairs.keySet()) {
-            Set<String> values = data.pairs.get(key);
-            String timeSlot = schedule.assign.get(key);
-
-                for(String course : values){
-                    if(schedule.assign.get(course).equals(timeSlot)){
-                        unfulfilledPairs += 1;
-                    }
-                }
-            }
-
-        penalty += unfulfilledPairs * pennotpaired;
+        // Example:
+        // penalty += unfulfilledPairs * pennotpaired;
 
         return penalty;
     }
@@ -282,8 +272,8 @@ schedules.add(slotBeta);
         return penalty;
     }
 
-    public static void trim(HashSet<Schedule>schedules, int maxSchedule){
-        while(schedules.size()<maxSchedule){
+    public static void trim(HashSet<Schedule> schedules, int maxSchedule){
+        while(schedules.size() > maxSchedule){
             int max = -1;
             Schedule aSchedule = null;
             for(Schedule schedule: schedules){
