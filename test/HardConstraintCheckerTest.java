@@ -5,6 +5,8 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -200,17 +202,16 @@ class HardConstraintCheckerTest {
     }
 
     @Test
-    void failsWhenPartialAssignmentIsMissingFromSchedule() throws IOException {
+    void allowsMissingPartialAssignmentDuringSearchButRejectsItAtCompletion() throws IOException {
         HardConstraintChecker checker = createChecker(BASE_INPUT + """
                 Partial assignments:
                 CPSC 231 LEC 01, MO, 8:00
                 """);
         Schedule schedule = new Schedule();
-
-        // CPSC 231 LEC 01 was never assigned in the schedule, instead was lec 2
         schedule.assign.put("CPSC 231 LEC 02", "MO, 8:00");
 
-        assertFalse(checker.isValid(schedule));
+        assertTrue(checker.isValid(schedule));
+        assertFalse(checker.checkAllPartialAssignments(schedule));
     }
 
 
