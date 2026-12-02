@@ -36,6 +36,9 @@ import models.Slot;
 //TODO(shenukp1) Nov 28, 2026: Is there a case that we can reach unsolvable for 
 // a certain input for a setbased search, if so, how can we handle that?
 public class SetBasedSearch {
+    
+    final static int MAX_GENERATIONS_WITHOUT_IMPROVEMENT = 10;
+    final static int MAX_SCHEDULES = 400;
 
     public static void main(String[] args) {
 
@@ -124,7 +127,7 @@ public class SetBasedSearch {
         int minimalEval = Integer.MAX_VALUE;
         Schedule minimalSchedule = null;
         //place to keep all the schedules
-        int maxSchedule = 1000;
+        int maxSchedule = MAX_SCHEDULES;
         HashSet <Schedule> schedules = new HashSet<>();
         for (int i = 0; i < maxSchedule; i++) {
             System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
@@ -141,7 +144,7 @@ public class SetBasedSearch {
         int sameEvalCount = 0;
         boolean condition = false;
         while (!condition) {
-            System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n Schedule: " + minimalSchedule); 
+            System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n"); //Schedule: " + minimalSchedule); 
     //start- generating slot using mutation and crossover
             for (int i = 0; i < maxSchedule; ++i){
                 if(!schedules.isEmpty()){
@@ -168,7 +171,7 @@ public class SetBasedSearch {
             int newMinEval = newMinimalSchedule.evalScore;
             if (newMinEval == minimalEval) {
                 sameEvalCount++;
-                if (sameEvalCount >= 15) {
+                if (sameEvalCount >= MAX_GENERATIONS_WITHOUT_IMPROVEMENT) {
                     condition = true;
                 }
             } else if (newMinEval < minimalEval) {
