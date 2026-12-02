@@ -266,9 +266,9 @@ static int RUNNING_MAX = 15;
                             ? 0
                             : preference.preference;
                 }
+                penalty.addAndGet(penpref);
             }
             //add obtained penalty to penalty sum
-            penalty.addAndGet(penpref);
         });
 
         return penalty.get();
@@ -459,15 +459,9 @@ public static int evalPair(
                 }
             }
             
-            if(!trial.equals(parent1)&&!trial.equals(parent2)){
-
-                // Add to child
-                child.assign.put(course, slot);
-
-                // Remove from BOTH parents
-                parent1.assign.remove(course);
-                parent2.assign.remove(course);
-            }
+            child.assign.put(course, slot);
+            parent1.assign.remove(course);
+            parent2.assign.remove(course);
         }
 
         //insert the courses that failed assignment from both parents into random spot

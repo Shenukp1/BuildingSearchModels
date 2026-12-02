@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -374,16 +375,98 @@ class InputFileParserTest {
     }
 
     @Test
-    void returnsEmptyDataWhenNoDataAfterHeader() throws IOException {
+    void acceptsEmptySectionsWhenAllHeadersArePresent() throws IOException {
         Path file = createTempInputFile("""
                 Name:
+                Empty
+                Lecture slots:
+                Tutorial slots:
+                Lectures:
+                Tutorials:
+                Not compatible:
+                Unwanted:
+                Preferences:
+                Pair:
+                Partial assignments:
                 """);
         InputFileParser parser = new InputFileParser(file);
         assertDoesNotThrow(() -> parser.parseInputFile());
 
         InputFileParsedData data = parser.getInputFileParsedData();
-        assertEquals("", data.name);
+        assertEquals("Empty", data.name);
         assertTrue(data.lectures.isEmpty());
         assertTrue(data.tutorials.isEmpty());
+        assertTrue(data.slots.get(InputFileParsedData.LEC).isEmpty());
+        assertTrue(data.slots.get(InputFileParsedData.TUT).isEmpty());
+    }
+
+    @Test
+    void rejectsMissingRequiredHeaders() throws IOException {
+        Path file = createTempInputFile("""
+                Name:
+                Incomplete
+                """);
+        InputFileParser parser = new InputFileParser(file);
+
+        assertThrows(IllegalArgumentException.class, parser::parseInputFile);
+    }
+
+    @Test
+    void rejectsInvalidLectureDayAndStartTime() {
+        assertAll(
+            () -> assertRejectedLectureSlot("WE, 8:00, 3, 0, 0"),
+            () -> assertRejectedLectureSlot("MO, 7:00, 3, 0, 0")
+        );
+    }
+
+    @Test
+    void rejectsInconsistentLectureSlotCapacityBounds() throws IOException {
+        Path file = createTempInputFile(
+            completeInput("MO, 8:00, 1, 2, 2", "CPSC 231 LEC 01, false")
+        );
+        InputFileParser parser = new InputFileParser(file);
+
+        assertThrows(IllegalArgumentException.class, parser::parseInputFile);
+    }
+
+    @Test
+    void rejectsInvalidActiveLearningBoolean() throws IOException {
+        Path file = createTempInputFile(
+            completeInput("MO, 8:00, 3, 0, 0", "CPSC 231 LEC 01, maybe")
+        );
+        InputFileParser parser = new InputFileParser(file);
+
+        assertThrows(IllegalArgumentException.class, parser::parseInputFile);
+    }
+
+    private String completeInput(String lectureSlot, String lectureEntry) {
+        return """
+                Name:
+                Complete
+                Lecture slots:
+                %s
+                Tutorial slots:
+                MO, 8:00, 3, 0, 0
+                Lectures:
+                %s
+                Tutorials:
+                CPSC 231 LEC 01 TUT 01, false
+                Not compatible:
+                Unwanted:
+                Preferences:
+                Pair:
+                Partial assignments:
+                """.formatted(lectureSlot, lectureEntry);
+    }
+
+    private void assertRejectedLectureSlot(String invalidSlot) throws IOException {
+        Path file = createTempInputFile(completeInput(invalidSlot, "CPSC 231 LEC 01, false"));
+        InputFileParser parser = new InputFileParser(file);
+
+        assertThrows(
+            IllegalArgumentException.class,
+            parser::parseInputFile,
+            "Slot should be rejected: " + invalidSlot
+        );
     }
 }
