@@ -198,10 +198,20 @@ public class SetBasedSearch {
         } else {
             System.out.println("No valid schedule found.");
         }
+
+
+        // TESTS   
+
+        int mf = evalMinfilled(bestSchedule, penlecturemin, pentutorialmin, parseddata);
+        int pref = evalPref(bestSchedule, parseddata);
+        int pair = evalPair(bestSchedule, pennotpaired, parseddata);
+        int secdiff = evalSecdiff(bestSchedule, pensection, parseddata);
+        System.out.println("Evaluation breakdown:");
+        System.out.println("Minfilled: " + mf);
+        System.out.println("Pref: " + pref);
+        System.out.println("Pair: " + pair);
+        System.out.println("Secdiff: " + secdiff);
     }
-
-
-
 
 
 
