@@ -125,7 +125,7 @@ schedules.add(slotBeta);
            Schedule slotChanged1 = Mutator.mutate(parsedData,select_random(schedules));
 
             if (slotChanged1 != null) {
-                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parsedData);
                 schedules.add(slotChanged1);
             }
         }
@@ -134,7 +134,7 @@ schedules.add(slotBeta);
            Schedule slotChanged2 = crossover(select_2_random(schedules), parsedData);
 
             if (slotChanged2 != null) {
-                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, data);
+                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parsedData);
                 schedules.add(slotChanged2);
             }
         }
@@ -165,8 +165,10 @@ schedules.add(slotBeta);
     ) {
         int penalty = 0;
 
-        // TODO: Calculate missing lectures and tutorials
-        // Example:
+        /*
+        TODO: Calculate missing lectures and tutorials
+        Example:
+        
         int missingLectures, missingTutorials;
 
         for () {
@@ -175,6 +177,8 @@ schedules.add(slotBeta);
         
         penalty += missingLectures * penlecturemin;
         penalty += missingTutorials * pentutorialmin;
+        
+        */
 
         return penalty;
     }
