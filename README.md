@@ -46,7 +46,7 @@ In the scenario the input given does not give the expected output, we can use th
 
 1. Start the debugger with the class and inputs you want to check:
     ```bash
-    ./run.sh debug CPSC433F25Main input.txt 1 1 1 1 1 1 1 1
+    ./run.sh run SetBasedSearch input.txt 1 1 1 1 2 3 4 5
     ```
 
 2. Set a breakpoint on a line of code(not a comment or blank line) or a method:
