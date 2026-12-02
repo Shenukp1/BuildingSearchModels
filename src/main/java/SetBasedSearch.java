@@ -1,4 +1,8 @@
-import java.nio.file.*;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -8,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+
 import models.Schedule;
 import models.Slot;
 
@@ -97,15 +102,23 @@ public class SetBasedSearch {
         //contains lectures and tutorial as <course ID, Alrequired>
         //contained as <lecture|tutorial, set(slots)>
         //except preferences that is an arraylist of tuples (course, slot)
-        InputFileParser parseddata = new InputFileParser(filepath);
+        InputFileParser parser = new InputFileParser(filepath);
+        try{
+        parser.parseInputFile();
+        }catch(IOException e){
+            System.err.println("Error: Failed to parse input file.");
+            e.printStackTrace();
+            return;
+        }
+        InputFileParsedData parseddata = parser.getInputFileParsedData();
 
 //end- file parsing
 
 //start- or_tree
     //create a list of slots
-        OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
-        Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
-        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata.getInputFileParsedData());
+        OrTreeGenerator generator = new OrTreeGenerator(parseddata);
+        Schedule slotBeta = generator.generate(parseddata);
+        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
 //end- or_tree
 
 
@@ -121,19 +134,19 @@ schedules.add(slotBeta);
 //start- generating slot using mutation and crossover
 
         if(!schedules.isEmpty()){
-           Schedule slotChanged1 = Mutator.mutate(parseddata.getInputFileParsedData(),select_random(schedules));
+           Schedule slotChanged1 = Mutator.mutate(parseddata,select_random(schedules));
 
             if (slotChanged1 != null) {
-                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata.getInputFileParsedData());
+                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
                 schedules.add(slotChanged1);
             }
         }
         if(schedules.size()>=2)
         {
-           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata.getInputFileParsedData());
+           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
 
             if (slotChanged2 != null) {
-                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata.getInputFileParsedData());
+                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
                 schedules.add(slotChanged2);
             }
         }
