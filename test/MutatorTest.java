@@ -1,12 +1,14 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -107,12 +109,22 @@ public class MutatorTest {
     InputFileParsedData data = getData(BASE_INPUT);
     Schedule schedule = createValidSchedule();
     Schedule original = new Schedule(schedule);
+    List<String> originalLectureSlots = data.slots.get(InputFileParsedData.LEC)
+        .stream().map(slot -> slot.timeSlot).toList();
+    List<String> originalTutorialSlots = data.slots.get(InputFileParsedData.TUT)
+        .stream().map(slot -> slot.timeSlot).toList();
 
     Schedule mutated = Mutator.mutate(data, schedule, SEED);
 
     assertNotNull(mutated);
+    assertNotSame(schedule, mutated);
     assertNotEquals(original, mutated);
+    assertEquals(original, schedule);
     assertEquals(original.assign.keySet(), mutated.assign.keySet());
+    assertEquals(originalLectureSlots, data.slots.get(InputFileParsedData.LEC)
+        .stream().map(slot -> slot.timeSlot).toList());
+    assertEquals(originalTutorialSlots, data.slots.get(InputFileParsedData.TUT)
+        .stream().map(slot -> slot.timeSlot).toList());
     assertTrue(checker.isValid(mutated));
     }
 

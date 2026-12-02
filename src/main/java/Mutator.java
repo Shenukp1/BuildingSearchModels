@@ -40,26 +40,27 @@ public class Mutator {
         Collections.shuffle(keys, randomSeed);
 
         HardConstraintChecker validator = new HardConstraintChecker(data);
+        Schedule candidate = new Schedule(schedule);
 
         for (String k : keys) {
-            String sOriginal =  schedule.assign.get(k);
+            String sOriginal = schedule.assign.get(k);
             List<Slot> availableSlots;
             if (data.lectures.containsKey(k)) {
-                availableSlots = data.slots.get(InputFileParsedData.LEC);
+                availableSlots = new ArrayList<>(data.slots.get(InputFileParsedData.LEC));
             } else {
-                availableSlots = data.slots.get(InputFileParsedData.TUT);
+                availableSlots = new ArrayList<>(data.slots.get(InputFileParsedData.TUT));
             }
             Collections.shuffle(availableSlots, randomSeed);
 
 
             for (Slot slot : availableSlots) {
                 String s = slot.timeSlot;
-                schedule.assign.put(k, s);
-                if (validator.isValid(schedule) && !s.equals(sOriginal)) {
-                    return schedule;
+                candidate.assign.put(k, s);
+                if (validator.isValid(candidate) && !s.equals(sOriginal)) {
+                    return candidate;
                 }
             }
-            schedule.assign.put(k, sOriginal);
+            candidate.assign.put(k, sOriginal);
         }
         return null;
     }
