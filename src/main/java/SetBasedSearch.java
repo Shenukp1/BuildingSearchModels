@@ -217,8 +217,8 @@ schedules.add(slotBeta);
         return penalty;
     }
 
-    public static void trim(ArrayList<Schedule>schedules, int maxSchedule){
-        while(schedules.size()<maxSchedule){
+    public static void trim(HashSet<Schedule> schedules, int maxSchedule){
+        while(schedules.size() > maxSchedule){
             int max = -1;
             Schedule aSchedule = null;
             for(Schedule schedule: schedules){
