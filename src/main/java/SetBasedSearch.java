@@ -144,22 +144,23 @@ public class SetBasedSearch {
         while (!condition) {
             System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n Schedule: " + minimalSchedule); 
     //start- generating slot using mutation and crossover
+            for (int i = 0; i < maxSchedule; ++i){
+                if(!schedules.isEmpty()){
+                Schedule slotChanged1 = Mutator.mutate(parseddata,select_random(schedules));
 
-            if(!schedules.isEmpty()){
-            Schedule slotChanged1 = Mutator.mutate(parseddata,select_random(schedules));
-
-                if (slotChanged1 != null) {
-                    fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
-                    schedules.add(slotChanged1);
+                    if (slotChanged1 != null) {
+                        fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+                        schedules.add(slotChanged1);
+                    }
                 }
-            }
-            if(schedules.size()>=2)
-            {
-            Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
+                if(schedules.size()>=2)
+                {
+                Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
 
-                if (slotChanged2 != null) {
-                    fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
-                    schedules.add(slotChanged2);
+                    if (slotChanged2 != null) {
+                        fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+                        schedules.add(slotChanged2);
+                    }
                 }
             }
     //end- generating slot using mutation and crossover
@@ -180,11 +181,11 @@ public class SetBasedSearch {
         }
     //end- setbased search
     
-        // Print the best schedule
-        Schedule bestSchedule = schedules.stream()
-            .min(Comparator.comparingInt(s -> s.evalScore))
-            .orElse(null);
-
+        // // Print the best schedule
+        // Schedule bestSchedule = schedules.stream()
+        //     .min(Comparator.comparingInt(s -> s.evalScore))
+        //     .orElse(null);
+        Schedule bestSchedule = minimalSchedule;
         if (bestSchedule != null) {
             System.out.println("Best Schedule:");
             System.out.println(bestSchedule);
@@ -554,7 +555,7 @@ public class SetBasedSearch {
             visitedCourse.remove(courseIndex);
 
             if (!assigned) {
-                System.out.println("Could not assign: " + course);
+                // System.out.println("Could not assign: " + course);
                 return null;
             }
         }
