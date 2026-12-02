@@ -358,6 +358,11 @@ public static int evalPair(
      * @return
      */
     public static Schedule trim(HashSet<Schedule> schedules, int maxSchedule){
+        if(schedules.isEmpty()){
+            Schedule emptySchedule = new Schedule();
+            emptySchedule.evalScore = 0;
+            return emptySchedule;
+        }
         List<Schedule> sortedByFitness = new ArrayList<>(schedules);
         sortedByFitness.sort(Comparator.comparingInt(s -> s.evalScore));
         schedules.clear();
