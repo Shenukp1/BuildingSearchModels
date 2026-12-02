@@ -6,6 +6,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -76,11 +77,11 @@ public class SetBasedSearch {
             return;
         }
 
-        Path filepath = Paths.get(filename);
+        Path filepath;
 
         // checking if file path is correct
         try {
-            filepath = Paths.get(args[0]);
+            filepath = Paths.get(filename);
 
             if (!Files.exists(filepath)) {
                 System.err.println("Error: File does not exist: " + filepath);
@@ -111,7 +112,6 @@ public class SetBasedSearch {
         parser.parseInputFile();
         }catch(IOException e){
             System.err.println("Error: Failed to parse input file.");
-            e.printStackTrace();
             return;
         }
         InputFileParsedData parseddata = parser.getInputFileParsedData();
@@ -121,47 +121,85 @@ public class SetBasedSearch {
 //start- or_tree
     //create a list of slots
         OrTreeGenerator generator = new OrTreeGenerator(parseddata);
-        Schedule slotBeta = generator.generate(parseddata);
-        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+        // Schedule initSchedule = generator.generate(parseddata);
+        // fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
 //end- or_tree
 
 
-//place to keep all the schedules
-int maxSchedule = 1000;
-HashSet <Schedule> schedules = new HashSet<>();
-
-schedules.add(slotBeta);
+        //place to keep all the schedules
+        int maxSchedule = 1000;
+        HashSet <Schedule> schedules = new HashSet<>();
+        for (int i = 0; i < maxSchedule; i++) {
+            Schedule initSchedule = generator.generate(parseddata);
+            fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+            schedules.add(initSchedule);
+        }
 
 //start- setbased search
-    boolean condition = false;
-    while (!condition) { 
-//start- generating slot using mutation and crossover
+        int minimalEval = Integer.MAX_VALUE;
+        int sameEvalCount = 0;
+        boolean condition = false;
+        while (!condition) { 
+    //start- generating slot using mutation and crossover
 
-        if(!schedules.isEmpty()){
-           Schedule slotChanged1 = Mutator.mutate(parseddata,select_random(schedules));
+            if(!schedules.isEmpty()){
+            Schedule slotChanged1 = Mutator.mutate(parseddata,select_random(schedules));
 
-            if (slotChanged1 != null) {
-                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
-                schedules.add(slotChanged1);
+                if (slotChanged1 != null) {
+                    fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+                    schedules.add(slotChanged1);
+                }
             }
-        }
-        if(schedules.size()>=2)
-        {
-           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
+            if(schedules.size()>=2)
+            {
+            Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
 
-            if (slotChanged2 != null) {
-                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
-                schedules.add(slotChanged2);
+                if (slotChanged2 != null) {
+                    fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+                    schedules.add(slotChanged2);
+                }
             }
+    //end- generating slot using mutation and crossover
+            
+            int newMinEval = trim(schedules, maxSchedule);
+            if (newMinEval == minimalEval) {
+                sameEvalCount++;
+                if (sameEvalCount >= 15) {
+                    condition = true;
+                }
+            } else {
+                sameEvalCount = 0;
+                minimalEval = newMinEval;
+            }
+            
         }
-//end- generating slot using mutation and crossover
-        
-        trim(schedules, maxSchedule);
+    //end- setbased search
+    
+        // Print the best schedule
+        Schedule bestSchedule = schedules.stream()
+            .min(Comparator.comparingInt(s -> s.evalScore))
+            .orElse(null);
 
-        condition=true;
+        if (bestSchedule != null) {
+            System.out.println("Best Schedule:");
+            System.out.println(bestSchedule);
+            // System.out.println("Evaluation Score: " + bestSchedule.evalScore);
+        } else {
+            System.out.println("No valid schedule found.");
+        }
     }
-//end- setbased search
-    }
+
+
+
+
+
+
+
+
+
+
+
+
 
 //start - helper functions
 
@@ -350,18 +388,25 @@ schedules.add(slotBeta);
 
     }
 
-    public static void trim(HashSet<Schedule> schedules, int maxSchedule){
-        while(schedules.size() > maxSchedule){
-            int max = -1;
-            Schedule aSchedule = null;
-            for(Schedule schedule: schedules){
-                if(schedule.evalScore>max){
-                    max = schedule.evalScore;
-                    aSchedule = schedule;
-                }
-            }
-            schedules.remove(aSchedule);
-        }
+    public static int trim(HashSet<Schedule> schedules, int maxSchedule){
+        List<Schedule> sortedByFitness = new ArrayList<>(schedules);
+        sortedByFitness.sort(Comparator.comparingInt(s -> s.evalScore));
+        schedules.clear();
+        schedules.addAll(sortedByFitness.subList(0, Math.min(maxSchedule, sortedByFitness.size())));
+        return sortedByFitness.get(0).evalScore;
+        
+        
+        // while(schedules.size() > maxSchedule){
+        //     int max = -1;
+        //     Schedule aSchedule = null;
+        //     for(Schedule schedule: schedules){
+        //         if(schedule.evalScore>max){
+        //             max = schedule.evalScore;
+        //             aSchedule = schedule;
+        //         }
+        //     }
+        //     schedules.remove(aSchedule);
+        // }
     }
 
     public static Schedule select_random(HashSet<Schedule> schedules) {

@@ -46,4 +46,12 @@ public class Schedule {
         return new Schedule(this);
     }
 
+    @Override 
+    public String toString() {
+        return "Schedule{" +
+                "assign=" + assign +
+                ", evalScore=" + evalScore +
+                '}';
+    }
+
 }
