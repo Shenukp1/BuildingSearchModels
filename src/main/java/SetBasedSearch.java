@@ -122,22 +122,27 @@ public class SetBasedSearch {
         // fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
 //end- or_tree
 
-
+        int minimalEval = Integer.MAX_VALUE;
+        Schedule minimalSchedule = null;
         //place to keep all the schedules
         int maxSchedule = 1000;
         HashSet <Schedule> schedules = new HashSet<>();
         for (int i = 0; i < maxSchedule; i++) {
             System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
             Schedule initSchedule = generator.generate(parseddata);
-            // fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+            fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+            if (initSchedule.evalScore < minimalEval) {
+                minimalEval = initSchedule.evalScore;
+                minimalSchedule = initSchedule;
+            }
             schedules.add(initSchedule);
         }
 
 //start- setbased search
-        int minimalEval = Integer.MAX_VALUE;
         int sameEvalCount = 0;
         boolean condition = false;
-        while (!condition) { 
+        while (!condition) {
+            System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n Schedule: " + minimalSchedule); 
     //start- generating slot using mutation and crossover
 
             if(!schedules.isEmpty()){
@@ -247,7 +252,7 @@ public class SetBasedSearch {
         }
 
         // slots = {lec/tut : list of slot}
-        for (Slot lec : data.slots.get("lec")) {
+        for (Slot lec : data.slots.get(InputFileParsedData.LEC)) {
             if(countedSchedule.containsKey(lec.timeSlot)){
                     missingLectures += lec.min - countedSchedule.get(lec.timeSlot).get(0);
             }else{
@@ -255,7 +260,7 @@ public class SetBasedSearch {
             }
         }
 
-        for (Slot tut : data.slots.get("tut")) {
+        for (Slot tut : data.slots.get(InputFileParsedData.TUT)) {
             if(countedSchedule.containsKey(tut.timeSlot)){
                     missingTutorials += tut.min - countedSchedule.get(tut.timeSlot).get(1);
             }else{
@@ -441,6 +446,13 @@ public class SetBasedSearch {
         Schedule parent1 = new Schedule(parents.get(0));
         Schedule parent2 = new Schedule(parents.get(1));
         Schedule child = new Schedule();
+
+        for (var e : data.partialAssignments.entrySet()) {
+            String slot = e.getValue().iterator().next();
+            child.assign.put(e.getKey(), slot);
+            parent1.assign.remove(e.getKey());
+            parent2.assign.remove(e.getKey());
+        }
 
         ArrayList<String> visitedCourse = new ArrayList<>();
 
