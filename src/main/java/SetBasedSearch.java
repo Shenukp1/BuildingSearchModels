@@ -43,37 +43,26 @@ static int RUNNING_MAX = 15;
 
 //start- file parsing
 
-        // Checking if cmd args are correct length
-        if (args.length != 9) {
-            System.err.println("Error: Expected 9 arguments.");
-            System.err.println(
-                "Usage: java CPSC433F25Main filename wminfilled wpref wpair wsecdiff penlecturemin pentutorialmin pennotpaired pensection"
-            );
-            return;
-        }
-        
-        String filename = args[0];
-
-
+        CLIParser cliParser;
         int wminfilled, wpref, wpair, wsecdiff;
-
         int penlecturemin, pentutorialmin, pennotpaired, pensection;
 
         try {
-            wminfilled = Integer.parseInt(args[1]);
-            wpref = Integer.parseInt(args[2]);
-            wpair = Integer.parseInt(args[3]);
-            wsecdiff = Integer.parseInt(args[4]);
-
-            penlecturemin = Integer.parseInt(args[5]);
-            pentutorialmin = Integer.parseInt(args[6]);
-            pennotpaired = Integer.parseInt(args[7]);
-            pensection = Integer.parseInt(args[8]);
-
-        } catch (NumberFormatException e) {
-            System.err.println("Error: All weights and penalties must be valid integers.");
+            cliParser = new CLIParser(args);
+        } catch (IllegalArgumentException e) {
+            System.err.println("Error: " + e.getMessage());
             return;
         }
+
+        String filename = cliParser.getFile().toString();
+        wminfilled = cliParser.getWMinFilled();
+        wpref = cliParser.getWPref();
+        wpair = cliParser.getWPair();
+        wsecdiff = cliParser.getWSecDiff();
+        penlecturemin = cliParser.getPenLectureMin();
+        pentutorialmin = cliParser.getPenTutorialMin();
+        pennotpaired = cliParser.getPenNotPaired();
+        pensection = cliParser.getPenSection();
 
         Path filepath;
 
@@ -280,17 +269,19 @@ public static int evalPair(
     InputFileParsedData data
 ) {
     int unfulfilledPairs = 0;
+    Set<List<String>> countedPairs = new HashSet<>();
 
-    // data.pairs = {lec or tut : set of lectures/tutorials paired with it}
-    // for pair(a, b) where assign(a) != assign(b), + pennotpaired
     for (Map.Entry<String, Set<String>> entry : data.pairs.entrySet()) {
         String a = entry.getKey();
-        String slotA = schedule.assign.get(a);
-
         for (String b : entry.getValue()) {
-            String slotB = schedule.assign.get(b);
+            String first = a.compareTo(b) <= 0 ? a : b;
+            String second = a.compareTo(b) <= 0 ? b : a;
+            if (!countedPairs.add(List.of(first, second))) {
+                continue;
+            }
 
-            // Different slots (or either one unassigned) -> pair not satisfied
+            String slotA = schedule.assign.get(a);
+            String slotB = schedule.assign.get(b);
             if (slotA == null || slotB == null || !slotA.equals(slotB)) {
                 unfulfilledPairs++;
             }
@@ -305,48 +296,32 @@ public static int evalPair(
         int pensection,
         InputFileParsedData data
     ) {
-        int penalty = 0;
-        // get set from hashset
-        Set<String> unsorted = schedule.assign.keySet();
-        // sort alphabetically so that c1 Lec01 is adjacent to c1 Lec02 if it exists
-        List<String> sorted = unsorted.stream().sorted().toList();
-        String curLecSec = "What is love";
-        List<String> curLecDT = new ArrayList<>();
-        String cKey;
-        String lID;
-        String lDT;
-        for(int i=0; i<sorted.size();i++){
-            cKey = sorted.get(i);
-            // for CPSC 433 LEC 01 this is CPSC 433 LEC , then tutorials would be
-            lID = cKey.substring(0, cKey.lastIndexOf(" "));
-            // ignore tutorials entirely
-            if(lID.endsWith("TUT") || lID.endsWith("LAB")){
+        Map<String, Map<String, Integer>> sectionsByCourseAndSlot = new HashMap<>();
+        for (Map.Entry<String, String> assignment : schedule.assign.entrySet()) {
+            String lectureId = assignment.getKey();
+            if (!data.lectures.containsKey(lectureId)) {
                 continue;
             }
-            // if same course as previous lec
-            if(lID.equals(curLecSec)){
-                // get time slot
-                lDT = schedule.assign.get(cKey);
-                // is that time slot in use by prev lec
-                if(curLecDT.contains(lDT)){
-                    penalty += pensection;
-                }
-                // it is now
-                else{
-                    curLecDT.add(lDT);
-                }
-            } // lecture but not same as previous lecture
-            else{
-                curLecSec = lID;
-                curLecDT.clear();
-                curLecDT.add(schedule.assign.get(cKey));
 
+            int sectionSeparator = lectureId.lastIndexOf(' ');
+            if (sectionSeparator < 0) {
+                throw new IllegalArgumentException("Invalid lecture identifier: " + lectureId);
+            }
+
+            String courseId = lectureId.substring(0, sectionSeparator);
+            sectionsByCourseAndSlot
+                .computeIfAbsent(courseId, ignored -> new HashMap<>())
+                .merge(assignment.getValue(), 1, Integer::sum);
+        }
+
+        long sectionPairs = 0;
+        for (Map<String, Integer> slotCounts : sectionsByCourseAndSlot.values()) {
+            for (int count : slotCounts.values()) {
+                sectionPairs += (long) count * (count - 1) / 2;
             }
         }
 
-        // find all 
-
-        return penalty;
+        return Math.toIntExact(sectionPairs * pensection);
 
     }
 
