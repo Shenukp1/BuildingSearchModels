@@ -1,9 +1,13 @@
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.nio.file.*;
-import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.HashMap;
+
+import models.Preference;
 import models.Schedule;
 import models.Slot;
 
@@ -25,7 +29,6 @@ import models.Slot;
 //TODO(shenukp1) Nov 28, 2026: Is there a case that we can reach unsolvable for 
 // a certain input for a setbased search, if so, how can we handle that?
 public class SetBasedSearch {
-
     public SetBasedSearch() {
         System.out.println("hello world");
     }
@@ -169,7 +172,9 @@ schedules.add(slotBeta);
         Example:
         
         int missingLectures, missingTutorials;
-
+        //missingLectures = for all slots s,
+        //  s.lecturemin - s.lectures.length
+        //  + s.tutorialmin - s.tutorials.length
         for () {
             
         }
@@ -185,12 +190,42 @@ schedules.add(slotBeta);
     public static int evalPref(
         Schedule schedule,
         InputFileParsedData data) {
-        int penalty = 0;
+        AtomicInteger penalty = new AtomicInteger();    //TODO: NOTE: this must be Atomic operation?
 
-        // TODO: Calculate preference violations
         // Use preference values from the input file.
 
-        return penalty;
+        //get reference to schedule (DA)'s assignments of lectures/tutorials to time slots
+        HashMap<String,String> assignments = schedule.assign;
+        ArrayList<Preference> preferences = data.preferences;
+
+        //sum penalties for failing to meet (soft constraint) preferences;
+        //O(n*m), where
+        // n is the number of assignments, and
+        // m is the number of preferences
+        assignments.forEach((typeID, dayAndTime) -> {
+            //TODO: NOTE: Preference is a DA with slotTime, preference, courseId (THIS
+            // IS NOT DOCUMENTED (if at all, WELL ENOUGH))
+            int penpref = 0;
+            //search for preference associated with current assignment typeID (courseId)
+            for(Preference preference : preferences) {
+                //get typeID associated with current preference
+                String prefTypeID = preference.courseId;
+                //check if this is the correct preference entry for the current
+                //assignment
+                if(typeID.equals(prefTypeID)) {
+                    //found correct preference entry; set preference penalty to
+                    // 0 if current assignment matches preference;
+                    // associated preference penalty otherwise
+                    penpref = (dayAndTime.equals(preference.slotTime))
+                            ? 0
+                            : preference.preference;
+                }
+            }
+            //add obtained penalty to penalty sum
+            penalty.addAndGet(penpref);
+        });
+
+        return penalty.get();
     }
 
     public static int evalPair(
