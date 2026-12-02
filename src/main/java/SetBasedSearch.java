@@ -282,6 +282,10 @@ schedules.add(slotBeta);
         int penalty = 0;
         int unfulfilledPairs = 0;
 
+        // TODO: Calculate the number of unfulfilled pairs
+        // pairs = {lec or tut : set of lecture or tutorials paired to it}
+        // get slot for the lec or tut
+        // find if corresponding lecture or tutorial for it exist in the same slot
         for (String key : data.pairs.keySet()) {
             Set<String> values = data.pairs.get(key);
             String timeSlot = schedule.assign.get(key);
@@ -294,6 +298,7 @@ schedules.add(slotBeta);
             }
 
         penalty += unfulfilledPairs * pennotpaired;
+
         return penalty;
     }
 
