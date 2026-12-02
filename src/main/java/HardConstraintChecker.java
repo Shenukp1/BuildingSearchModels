@@ -146,21 +146,28 @@ public class HardConstraintChecker{
      * 
      * Checking to see if we have partial assignment within the schedule
      */
-    public boolean checkPartialAssignments(Schedule schedule) {
-        for (String courseId : data.partialAssignments.keySet()) {
-            
-            String assignedSlot = schedule.assign.get(courseId);
-            // if we have not set the partial assignment, then we do not meet the hard constraints
-            if (assignedSlot == null) return false;
+public boolean checkPartialAssignments(Schedule schedule) {
+    for (String courseId : data.partialAssignments.keySet()) {
+        String assignedSlot = schedule.assign.get(courseId);
 
-            // if we have a course id, there must be a timeslot and that timeslot
-            // should be the same as the assignedSlot
-            Set<String> requiredSlots = data.partialAssignments.get(courseId);
-            if (!requiredSlots.contains(assignedSlot)) {
+        // This course may not have been placed yet during incremental search.
+        if (assignedSlot == null) continue;
+
+        Set<String> requiredSlots = data.partialAssignments.get(courseId);
+        if (!requiredSlots.contains(assignedSlot)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+    public boolean checkAllPartialAssignments(Schedule schedule) {
+        for (String courseId : data.partialAssignments.keySet()) {
+            if (!schedule.assign.containsKey(courseId)) {
                 return false;
             }
         }
-        return true;
+        return checkPartialAssignments(schedule);
     }
 
     /**

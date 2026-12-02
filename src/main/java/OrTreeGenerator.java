@@ -188,6 +188,10 @@ public class OrTreeGenerator {
             }
             
         }
+        if (!hcc.checkAllPartialAssignments(currentNode.getSchedule())) {
+            throw new IllegalStateException("Generated schedule does not satisfy all partial assignments");
+        }
+
         // If we reach here, then all lectures and tutorials have been validly mapped
         // Final node explored is valid and random schedule
         currentNode.setValidity(validity.YES);
