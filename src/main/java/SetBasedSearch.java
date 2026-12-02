@@ -4,7 +4,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -217,64 +216,19 @@ public class SetBasedSearch {
         + evalSecdiff(schedule, pensection, data) * wsecdiff;
     }
 
-    public static int evalMinfilled(
-        Schedule schedule,
-        int penlecturemin,
-        int pentutorialmin,
-        InputFileParsedData data
-    ) {
-        int penalty = 0;
-            int missingLectures = 0;
-            int missingTutorials = 0;
-
-        // TODO: Calculate missing lectures and tutorials
-        // Example:
-        
-        HashMap < String, ArrayList<Integer> > countedSchedule = new HashMap<>();
-
-        for (Map.Entry<String, String> entry : schedule.assign.entrySet()) {
-            String course = entry.getKey();
-            String slottime = entry.getValue();
-
-            //creating a structure to contain {slot : [lecture, tutorial]}
-            if(countedSchedule.containsKey(slottime)){
-                if(course.contains("TUT") || course.contains("LAB")){
-                            countedSchedule.get(slottime).set(0, countedSchedule.get(slottime).get(1) + 1);
-                }else{
-                            countedSchedule.get(slottime).set(0, countedSchedule.get(slottime).get(0) + 1);
-                }
-            }
-            else{
-                //initialize if the key does not exist
-                if(course.contains("TUT") || course.contains("LAB")){
-                    countedSchedule.put(slottime, new ArrayList<>(Arrays.asList(0,1)));
-                }else{
-                    countedSchedule.put(slottime, new ArrayList<>(Arrays.asList(1,0)));
-                }
-            }
-        }
-
-        // slots = {lec/tut : list of slot}
-        for (Slot lec : data.slots.get(InputFileParsedData.LEC)) {
-            if(countedSchedule.containsKey(lec.timeSlot)){
-                    missingLectures += lec.min - countedSchedule.get(lec.timeSlot).get(0);
-            }else{
-                missingLectures += lec.min;
-            }
-        }
-
-        for (Slot tut : data.slots.get(InputFileParsedData.TUT)) {
-            if(countedSchedule.containsKey(tut.timeSlot)){
-                    missingTutorials += tut.min - countedSchedule.get(tut.timeSlot).get(1);
-            }else{
-                    missingTutorials += tut.min;
-            }
-        }
-
-        penalty += missingLectures * penlecturemin;
-        penalty += missingTutorials * pentutorialmin;
-
-        return penalty;
+    public static int evalMinfilled(Schedule schedule, int penlecturemin, int pentutorialmin, InputFileParsedData data) {
+    Map<String,Integer> lecCount = new HashMap<>();
+    Map<String,Integer> tutCount = new HashMap<>();
+    for (var e : schedule.assign.entrySet()) {
+        Map<String,Integer> target = data.lectures.containsKey(e.getKey()) ? lecCount : tutCount;
+        target.merge(e.getValue(), 1, Integer::sum);
+    }
+    int missingLec = 0, missingTut = 0;
+    for (Slot s : data.slots.get(InputFileParsedData.LEC))
+        missingLec += Math.max(0, s.min - lecCount.getOrDefault(s.timeSlot, 0));
+    for (Slot s : data.slots.get(InputFileParsedData.TUT))
+        missingTut += Math.max(0, s.min - tutCount.getOrDefault(s.timeSlot, 0));
+    return missingLec * penlecturemin + missingTut * pentutorialmin;
     }
 
     public static int evalPref(
@@ -318,33 +272,31 @@ public class SetBasedSearch {
         return penalty.get();
     }
 
-    public static int evalPair(
-        Schedule schedule,
-        int pennotpaired,
-        InputFileParsedData data
-    ) {
-        int penalty = 0;
-        int unfulfilledPairs = 0;
+public static int evalPair(
+    Schedule schedule,
+    int pennotpaired,
+    InputFileParsedData data
+) {
+    int unfulfilledPairs = 0;
 
-        // TODO: Calculate the number of unfulfilled pairs
-        // pairs = {lec or tut : set of lecture or tutorials paired to it}
-        // get slot for the lec or tut
-        // find if corresponding lecture or tutorial for it exist in the same slot
-        for (String key : data.pairs.keySet()) {
-            Set<String> values = data.pairs.get(key);
-            String timeSlot = schedule.assign.get(key);
+    // data.pairs = {lec or tut : set of lectures/tutorials paired with it}
+    // for pair(a, b) where assign(a) != assign(b), + pennotpaired
+    for (Map.Entry<String, Set<String>> entry : data.pairs.entrySet()) {
+        String a = entry.getKey();
+        String slotA = schedule.assign.get(a);
 
-                for(String course : values){
-                    if(schedule.assign.get(course).equals(timeSlot)){
-                        unfulfilledPairs += 1;
-                    }
-                }
+        for (String b : entry.getValue()) {
+            String slotB = schedule.assign.get(b);
+
+            // Different slots (or either one unassigned) -> pair not satisfied
+            if (slotA == null || slotB == null || !slotA.equals(slotB)) {
+                unfulfilledPairs++;
             }
-
-        penalty += unfulfilledPairs * pennotpaired;
-
-        return penalty;
+        }
     }
+
+    return unfulfilledPairs * pennotpaired;
+}
 
     public static int evalSecdiff(
         Schedule schedule,
