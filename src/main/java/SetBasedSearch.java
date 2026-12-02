@@ -37,6 +37,8 @@ import models.Slot;
 // a certain input for a setbased search, if so, how can we handle that?
 public class SetBasedSearch {
 
+static int RUNNING_MAX = 15;
+
     public static void main(String[] args) {
 
 //start- file parsing
@@ -111,7 +113,7 @@ public class SetBasedSearch {
             return;
         }
         InputFileParsedData parseddata = parser.getInputFileParsedData();
-        parseddata.printAll();
+        // parseddata.printAll();
 //end- file parsing
 
 //start- or_tree
@@ -124,10 +126,14 @@ public class SetBasedSearch {
         int minimalEval = Integer.MAX_VALUE;
         Schedule minimalSchedule = null;
         //place to keep all the schedules
-        int maxSchedule = 250;
+
+        // MAX SCHEDULE DEPENDENT ON LECS AND TUTS AMOUNT
+        int maxSchedule = (int) Math.pow(parseddata.slots.get(InputFileParsedData.LEC).size() + parseddata.slots.get(InputFileParsedData.TUT).size(), 2);
+        // MAX SCHEDULE DEPENDENT ON LECS AND TUTS AMOUNT
+       
         HashSet <Schedule> schedules = new HashSet<>();
         for (int i = 0; i < maxSchedule; i++) {
-            System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
+            // System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
             Schedule initSchedule = generator.generate(parseddata);
             fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
             if (initSchedule.evalScore < minimalEval) {
@@ -141,7 +147,7 @@ public class SetBasedSearch {
         int sameEvalCount = 0;
         boolean condition = false;
         while (!condition) {
-            System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n Schedule: " + minimalSchedule); 
+            // System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n Schedule: " + minimalSchedule); 
     //start- generating slot using mutation and crossover
             for (int i = 0; i < maxSchedule; ++i){
                 if(!schedules.isEmpty()){
@@ -168,7 +174,7 @@ public class SetBasedSearch {
             int newMinEval = newMinimalSchedule.evalScore;
             if (newMinEval == minimalEval) {
                 sameEvalCount++;
-                if (sameEvalCount >= 15) {
+                if (sameEvalCount >= RUNNING_MAX) {
                     condition = true;
                 }
             } else if (newMinEval < minimalEval) {
@@ -186,31 +192,11 @@ public class SetBasedSearch {
         //     .orElse(null);
         Schedule bestSchedule = minimalSchedule;
         if (bestSchedule != null) {
-            System.out.println("Best Schedule:");
+            // System.out.println("Best Schedule:");
             System.out.println(bestSchedule);
-            // System.out.println("Evaluation Score: " + bestSchedule.evalScore);
-            Set<String> seen = new HashSet<>();
-            for (int i = 0; i < 100; i++) {
-                Schedule m = Mutator.mutate(parseddata, new Schedule(bestSchedule));
-                if (m != null) seen.add(m.assign.toString());
-            }
-            System.out.println("distinct mutants: " + seen.size());
         } else {
             System.out.println("No valid schedule found.");
         }
-
-
-        // TESTS   
-
-        int mf = evalMinfilled(bestSchedule, penlecturemin, pentutorialmin, parseddata);
-        int pref = evalPref(bestSchedule, parseddata);
-        int pair = evalPair(bestSchedule, pennotpaired, parseddata);
-        int secdiff = evalSecdiff(bestSchedule, pensection, parseddata);
-        System.out.println("Evaluation breakdown:");
-        System.out.println("Minfilled: " + mf);
-        System.out.println("Pref: " + pref);
-        System.out.println("Pair: " + pair);
-        System.out.println("Secdiff: " + secdiff);
     }
 
 
@@ -233,18 +219,18 @@ public class SetBasedSearch {
     }
 
     public static int evalMinfilled(Schedule schedule, int penlecturemin, int pentutorialmin, InputFileParsedData data) {
-    Map<String,Integer> lecCount = new HashMap<>();
-    Map<String,Integer> tutCount = new HashMap<>();
-    for (var e : schedule.assign.entrySet()) {
-        Map<String,Integer> target = data.lectures.containsKey(e.getKey()) ? lecCount : tutCount;
-        target.merge(e.getValue(), 1, Integer::sum);
-    }
-    int missingLec = 0, missingTut = 0;
-    for (Slot s : data.slots.get(InputFileParsedData.LEC))
-        missingLec += Math.max(0, s.min - lecCount.getOrDefault(s.timeSlot, 0));
-    for (Slot s : data.slots.get(InputFileParsedData.TUT))
-        missingTut += Math.max(0, s.min - tutCount.getOrDefault(s.timeSlot, 0));
-    return missingLec * penlecturemin + missingTut * pentutorialmin;
+        Map<String,Integer> lecCount = new HashMap<>();
+        Map<String,Integer> tutCount = new HashMap<>();
+        for (var e : schedule.assign.entrySet()) {
+            Map<String,Integer> target = data.lectures.containsKey(e.getKey()) ? lecCount : tutCount;
+            target.merge(e.getValue(), 1, Integer::sum);
+        }
+        int missingLec = 0, missingTut = 0;
+        for (Slot s : data.slots.get(InputFileParsedData.LEC))
+            missingLec += Math.max(0, s.min - lecCount.getOrDefault(s.timeSlot, 0));
+        for (Slot s : data.slots.get(InputFileParsedData.TUT))
+            missingTut += Math.max(0, s.min - tutCount.getOrDefault(s.timeSlot, 0));
+        return missingLec * penlecturemin + missingTut * pentutorialmin;
     }
 
     public static int evalPref(

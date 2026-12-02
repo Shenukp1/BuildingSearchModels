@@ -1,6 +1,9 @@
 
 package models;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Objects;
 
 public class Schedule {
@@ -46,12 +49,27 @@ public class Schedule {
         return new Schedule(this);
     }
 
-    @Override 
+    @Override
     public String toString() {
-        return "Schedule{" +
-                "assign=" + assign +
-                ", evalScore=" + evalScore +
-                '}';
+        StringBuilder sb = new StringBuilder();
+        sb.append("Eval-value: ").append(evalScore);
+
+        List<String> keys = new ArrayList<>(assign.keySet());
+        Collections.sort(keys);
+
+        int maxKeyLen = 0;
+        for (String key : keys) {
+            if (key.length() > maxKeyLen) {
+                maxKeyLen = key.length();
+            }
+        }
+
+        for (String key : keys) {
+            sb.append(System.lineSeparator())
+            .append(String.format("%-" + maxKeyLen + "s : %s", key, assign.get(key)));
+        }
+
+        return sb.toString();
     }
 
 }
