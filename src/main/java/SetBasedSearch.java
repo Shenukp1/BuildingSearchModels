@@ -1,10 +1,20 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.nio.file.*;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import models.Preference;
 import models.Schedule;
 import models.Slot;
 
@@ -27,9 +37,7 @@ import models.Slot;
 // a certain input for a setbased search, if so, how can we handle that?
 public class SetBasedSearch {
 
-    public SetBasedSearch() {
-        System.out.println("hello world");
-    }
+static int RUNNING_MAX = 15;
 
     public static void main(String[] args) {
 
@@ -67,11 +75,11 @@ public class SetBasedSearch {
             return;
         }
 
-        Path filepath = Paths.get(filename);
+        Path filepath;
 
         // checking if file path is correct
         try {
-            filepath = Paths.get(args[0]);
+            filepath = Paths.get(filename);
 
             if (!Files.exists(filepath)) {
                 System.err.println("Error: File does not exist: " + filepath);
@@ -97,54 +105,108 @@ public class SetBasedSearch {
         //contains lectures and tutorial as <course ID, Alrequired>
         //contained as <lecture|tutorial, set(slots)>
         //except preferences that is an arraylist of tuples (course, slot)
-        InputFileParser parseddata = new InputFileParser(filepath);
-
+        InputFileParser parser = new InputFileParser(filepath);
+        try{
+        parser.parseInputFile();
+        }catch(IOException e){
+            System.err.println("Error: Failed to parse input file.");
+            return;
+        }
+        InputFileParsedData parseddata = parser.getInputFileParsedData();
+        // parseddata.printAll();
 //end- file parsing
 
 //start- or_tree
     //create a list of slots
-        OrTreeGenerator generator = new OrTreeGenerator(parseddata.getInputFileParsedData());
-        Schedule slotBeta = generator.generate(parseddata.getInputFileParsedData());
-        fmin(slotBeta, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
+        OrTreeGenerator generator = new OrTreeGenerator(parseddata);
+        // Schedule initSchedule = generator.generate(parseddata);
+        // fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
 //end- or_tree
 
+        int minimalEval = Integer.MAX_VALUE;
+        Schedule minimalSchedule = null;
+        //place to keep all the schedules
 
-//place to keep all the schedules
-int maxSchedule = 1000;
-HashSet <Schedule> schedules = new HashSet<>();
-
-schedules.add(slotBeta);
+        // MAX SCHEDULE DEPENDENT ON LECS AND TUTS AMOUNT
+        int maxSchedule = (int) Math.pow(parseddata.slots.get(InputFileParsedData.LEC).size() + parseddata.slots.get(InputFileParsedData.TUT).size(), 2);
+        // MAX SCHEDULE DEPENDENT ON LECS AND TUTS AMOUNT
+       
+        HashSet <Schedule> schedules = new HashSet<>();
+        for (int i = 0; i < maxSchedule; i++) {
+            // System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
+            Schedule initSchedule = generator.generate(parseddata);
+            fmin(initSchedule, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+            if (initSchedule.evalScore < minimalEval) {
+                minimalEval = initSchedule.evalScore;
+                minimalSchedule = initSchedule;
+            }
+            schedules.add(initSchedule);
+        }
 
 //start- setbased search
-    boolean condition = false;
-    while (!condition) { 
-//start- generating slot using mutation and crossover
+        int sameEvalCount = 0;
+        boolean condition = false;
+        while (!condition) {
+            // System.out.println("Current minimal evaluation score: " + minimalEval + ", lasting for " + sameEvalCount + " iterations.\n Schedule: " + minimalSchedule); 
+    //start- generating slot using mutation and crossover
+            for (int i = 0; i < maxSchedule; ++i){
+                if(!schedules.isEmpty()){
+                Schedule slotChanged1 = Mutator.mutate(parseddata,select_random(schedules));
 
-        if(!schedules.isEmpty()){
-           Schedule slotChanged1 = Mutator.mutate(parseddata.getInputFileParsedData(),select_random(schedules));
+                    if (slotChanged1 != null) {
+                        fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+                        schedules.add(slotChanged1);
+                    }
+                }
+                if(schedules.size()>=2)
+                {
+                Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata);
 
-            if (slotChanged1 != null) {
-                fmin(slotChanged1, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
-                schedules.add(slotChanged1);
+                    if (slotChanged2 != null) {
+                        fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection, parseddata);
+                        schedules.add(slotChanged2);
+                    }
+                }
             }
-        }
-        if(schedules.size()>=2)
-        {
-           Schedule slotChanged2 = crossover(select_2_random(schedules), parseddata.getInputFileParsedData());
-
-            if (slotChanged2 != null) {
-                fmin(slotChanged2, wminfilled, wpref, wpair, wsecdiff, penlecturemin, pentutorialmin, pennotpaired, pensection);
-                schedules.add(slotChanged2);
+    //end- generating slot using mutation and crossover
+            
+            Schedule newMinimalSchedule = trim(schedules, maxSchedule);
+            int newMinEval = newMinimalSchedule.evalScore;
+            if (newMinEval == minimalEval) {
+                sameEvalCount++;
+                if (sameEvalCount >= RUNNING_MAX) {
+                    condition = true;
+                }
+            } else if (newMinEval < minimalEval) {
+                sameEvalCount = 0;
+                minimalEval = newMinEval;
+                minimalSchedule = newMinimalSchedule;
             }
+            
         }
-//end- generating slot using mutation and crossover
-        
-        trim(schedules, maxSchedule);
+    //end- setbased search
+    
+        // // Print the best schedule
+        // Schedule bestSchedule = schedules.stream()
+        //     .min(Comparator.comparingInt(s -> s.evalScore))
+        //     .orElse(null);
+        Schedule bestSchedule = minimalSchedule;
+        if (bestSchedule != null) {
+            // System.out.println("Best Schedule:");
+            System.out.println(bestSchedule);
+        } else {
+            System.out.println("No valid schedule found.");
+        }
+    }
 
-        condition=true;
-    }
-//end- setbased search
-    }
+
+
+
+
+
+
+
+
 
 //start - helper functions
 
@@ -156,52 +218,87 @@ schedules.add(slotBeta);
         + evalSecdiff(schedule, pensection, data) * wsecdiff;
     }
 
-    public static int evalMinfilled(
-        Schedule schedule,
-        int penlecturemin,
-        int pentutorialmin,
-        InputFileParsedData data
-    ) {
-        int penalty = 0;
-
-        // TODO: Calculate missing lectures and tutorials
-        // Example:
-        int missingLectures, missingTutorials;
-
-        for () {
-            
+    public static int evalMinfilled(Schedule schedule, int penlecturemin, int pentutorialmin, InputFileParsedData data) {
+        Map<String,Integer> lecCount = new HashMap<>();
+        Map<String,Integer> tutCount = new HashMap<>();
+        for (var e : schedule.assign.entrySet()) {
+            Map<String,Integer> target = data.lectures.containsKey(e.getKey()) ? lecCount : tutCount;
+            target.merge(e.getValue(), 1, Integer::sum);
         }
-        
-        penalty += missingLectures * penlecturemin;
-        penalty += missingTutorials * pentutorialmin;
-
-        return penalty;
+        int missingLec = 0, missingTut = 0;
+        for (Slot s : data.slots.get(InputFileParsedData.LEC))
+            missingLec += Math.max(0, s.min - lecCount.getOrDefault(s.timeSlot, 0));
+        for (Slot s : data.slots.get(InputFileParsedData.TUT))
+            missingTut += Math.max(0, s.min - tutCount.getOrDefault(s.timeSlot, 0));
+        return missingLec * penlecturemin + missingTut * pentutorialmin;
     }
 
     public static int evalPref(
         Schedule schedule,
         InputFileParsedData data) {
-        int penalty = 0;
+        AtomicInteger penalty = new AtomicInteger();    //TODO: NOTE: this must be Atomic operation?
 
-        // TODO: Calculate preference violations
         // Use preference values from the input file.
 
-        return penalty;
+        //get reference to schedule (DA)'s assignments of lectures/tutorials to time slots
+        HashMap<String,String> assignments = schedule.assign;
+        ArrayList<Preference> preferences = data.preferences;
+
+        //sum penalties for failing to meet (soft constraint) preferences;
+        //O(n*m), where
+        // n is the number of assignments, and
+        // m is the number of preferences
+        assignments.forEach((typeID, dayAndTime) -> {
+            //TODO: NOTE: Preference is a DA with slotTime, preference, courseId (THIS
+            // IS NOT DOCUMENTED (if at all, WELL ENOUGH))
+            int penpref = 0;
+            //search for preference associated with current assignment typeID (courseId)
+            for(Preference preference : preferences) {
+                //get typeID associated with current preference
+                String prefTypeID = preference.courseId;
+                //check if this is the correct preference entry for the current
+                //assignment
+                if(typeID.equals(prefTypeID)) {
+                    //found correct preference entry; set preference penalty to
+                    // 0 if current assignment matches preference;
+                    // associated preference penalty otherwise
+                    penpref = (dayAndTime.equals(preference.slotTime))
+                            ? 0
+                            : preference.preference;
+                }
+            }
+            //add obtained penalty to penalty sum
+            penalty.addAndGet(penpref);
+        });
+
+        return penalty.get();
     }
 
-    public static int evalPair(
-        Schedule schedule,
-        int pennotpaired,
-        InputFileParsedData data
-    ) {
-        int penalty = 0;
+public static int evalPair(
+    Schedule schedule,
+    int pennotpaired,
+    InputFileParsedData data
+) {
+    int unfulfilledPairs = 0;
 
-        // TODO: Calculate the number of unfulfilled pairs
-        // Example:
-        // penalty += unfulfilledPairs * pennotpaired;
+    // data.pairs = {lec or tut : set of lectures/tutorials paired with it}
+    // for pair(a, b) where assign(a) != assign(b), + pennotpaired
+    for (Map.Entry<String, Set<String>> entry : data.pairs.entrySet()) {
+        String a = entry.getKey();
+        String slotA = schedule.assign.get(a);
 
-        return penalty;
+        for (String b : entry.getValue()) {
+            String slotB = schedule.assign.get(b);
+
+            // Different slots (or either one unassigned) -> pair not satisfied
+            if (slotA == null || slotB == null || !slotA.equals(slotB)) {
+                unfulfilledPairs++;
+            }
+        }
     }
+
+    return unfulfilledPairs * pennotpaired;
+}
 
     public static int evalSecdiff(
         Schedule schedule,
@@ -209,26 +306,76 @@ schedules.add(slotBeta);
         InputFileParsedData data
     ) {
         int penalty = 0;
+        // get set from hashset
+        Set<String> unsorted = schedule.assign.keySet();
+        // sort alphabetically so that c1 Lec01 is adjacent to c1 Lec02 if it exists
+        List<String> sorted = unsorted.stream().sorted().toList();
+        String curLecSec = "What is love";
+        List<String> curLecDT = new ArrayList<>();
+        String cKey;
+        String lID;
+        String lDT;
+        for(int i=0; i<sorted.size();i++){
+            cKey = sorted.get(i);
+            // for CPSC 433 LEC 01 this is CPSC 433 LEC , then tutorials would be
+            lID = cKey.substring(0, cKey.lastIndexOf(" "));
+            // ignore tutorials entirely
+            if(lID.endsWith("TUT") || lID.endsWith("LAB")){
+                continue;
+            }
+            // if same course as previous lec
+            if(lID.equals(curLecSec)){
+                // get time slot
+                lDT = schedule.assign.get(cKey);
+                // is that time slot in use by prev lec
+                if(curLecDT.contains(lDT)){
+                    penalty += pensection;
+                }
+                // it is now
+                else{
+                    curLecDT.add(lDT);
+                }
+            } // lecture but not same as previous lecture
+            else{
+                curLecSec = lID;
+                curLecDT.clear();
+                curLecDT.add(schedule.assign.get(cKey));
 
-        // TODO: Calculate section difference violations
-        // Example:
-        // penalty += sectionViolations * pensection;
+            }
+        }
+
+        // find all 
 
         return penalty;
+
     }
 
-    public static void trim(ArrayList<Schedule>schedules, int maxSchedule){
-        while(schedules.size()<maxSchedule){
-            int max = -1;
-            Schedule aSchedule = null;
-            for(Schedule schedule: schedules){
-                if(schedule.evalScore>max){
-                    max = schedule.evalScore;
-                    aSchedule = schedule;
-                }
-            }
-            schedules.remove(aSchedule);
-        }
+    /**
+     * Trims the set of schedules to a maximum size and returns the schedule with the best evaluation score.
+     * If the number of schedules is less than or equal to maxSchedule, no trimming is performed.
+     * @param schedules
+     * @param maxSchedule
+     * @return
+     */
+    public static Schedule trim(HashSet<Schedule> schedules, int maxSchedule){
+        List<Schedule> sortedByFitness = new ArrayList<>(schedules);
+        sortedByFitness.sort(Comparator.comparingInt(s -> s.evalScore));
+        schedules.clear();
+        schedules.addAll(sortedByFitness.subList(0, Math.min(maxSchedule, sortedByFitness.size())));
+        return sortedByFitness.get(0);
+        
+        
+        // while(schedules.size() > maxSchedule){
+        //     int max = -1;
+        //     Schedule aSchedule = null;
+        //     for(Schedule schedule: schedules){
+        //         if(schedule.evalScore>max){
+        //             max = schedule.evalScore;
+        //             aSchedule = schedule;
+        //         }
+        //     }
+        //     schedules.remove(aSchedule);
+        // }
     }
 
     public static Schedule select_random(HashSet<Schedule> schedules) {
@@ -265,6 +412,13 @@ schedules.add(slotBeta);
         Schedule parent1 = new Schedule(parents.get(0));
         Schedule parent2 = new Schedule(parents.get(1));
         Schedule child = new Schedule();
+
+        for (var e : data.partialAssignments.entrySet()) {
+            String slot = e.getValue().iterator().next();
+            child.assign.put(e.getKey(), slot);
+            parent1.assign.remove(e.getKey());
+            parent2.assign.remove(e.getKey());
+        }
 
         ArrayList<String> visitedCourse = new ArrayList<>();
 
@@ -357,7 +511,7 @@ schedules.add(slotBeta);
             visitedCourse.remove(courseIndex);
 
             if (!assigned) {
-                System.out.println("Could not assign: " + course);
+                // System.out.println("Could not assign: " + course);
                 return null;
             }
         }

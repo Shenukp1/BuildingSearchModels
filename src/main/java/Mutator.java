@@ -1,8 +1,10 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
-import java.util.Collections;
-import models.*;
+
+import models.Schedule;
+import models.Slot;
 
 /**
  * Attempts to mutate a schedule by moving one assigned course to a different 
@@ -43,20 +45,19 @@ public class Mutator {
 
         for (String k : keys) {
             String sOriginal =  schedule.assign.get(k);
-            List<Slot> availableSlots;
-            if (data.lectures.containsKey(k)) {
-                availableSlots = data.slots.get(InputFileParsedData.LEC);
-            } else {
-                availableSlots = data.slots.get(InputFileParsedData.TUT);
-            }
+            List<Slot> availableSlots = new ArrayList<>(
+                data.lectures.containsKey(k)
+                    ? data.slots.get(InputFileParsedData.LEC)
+                    : data.slots.get(InputFileParsedData.TUT)
+            );
             Collections.shuffle(availableSlots, randomSeed);
-
 
             for (Slot slot : availableSlots) {
                 String s = slot.timeSlot;
-                schedule.assign.put(k, s);
-                if (validator.isValid(schedule) && !s.equals(sOriginal)) {
-                    return schedule;
+                Schedule child = schedule.copy();
+                child.assign.put(k, s);
+                if (validator.isValid(child) && !s.equals(sOriginal)) {
+                    return child;
                 }
             }
             schedule.assign.put(k, sOriginal);
