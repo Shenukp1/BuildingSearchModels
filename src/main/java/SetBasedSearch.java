@@ -124,7 +124,7 @@ public class SetBasedSearch {
         int minimalEval = Integer.MAX_VALUE;
         Schedule minimalSchedule = null;
         //place to keep all the schedules
-        int maxSchedule = 1000;
+        int maxSchedule = 250;
         HashSet <Schedule> schedules = new HashSet<>();
         for (int i = 0; i < maxSchedule; i++) {
             System.out.println("Generating initial schedule " + (i + 1) + "/" + maxSchedule);
@@ -189,6 +189,12 @@ public class SetBasedSearch {
             System.out.println("Best Schedule:");
             System.out.println(bestSchedule);
             // System.out.println("Evaluation Score: " + bestSchedule.evalScore);
+            Set<String> seen = new HashSet<>();
+            for (int i = 0; i < 100; i++) {
+                Schedule m = Mutator.mutate(parseddata, new Schedule(bestSchedule));
+                if (m != null) seen.add(m.assign.toString());
+            }
+            System.out.println("distinct mutants: " + seen.size());
         } else {
             System.out.println("No valid schedule found.");
         }
@@ -337,6 +343,8 @@ public static int evalPair(
             else{
                 curLecSec = lID;
                 curLecDT.clear();
+                curLecDT.add(schedule.assign.get(cKey));
+
             }
         }
 
