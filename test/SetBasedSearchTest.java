@@ -61,6 +61,22 @@ class SetBasedSearchTest {
     }
 
     @Test
+    void preferencePenaltyDoesNotRepeatForOtherCoursesPreferences() {
+        InputFileParsedData data = new InputFileParsedData();
+        String firstCourse = "CPSC 231 LEC 01";
+        String secondCourse = "CPSC 233 LEC 01";
+        data.preferences.add(new Preference(firstCourse, "TU, 9:30", 4));
+        data.preferences.add(new Preference(secondCourse, "FR, 10:00", 13));
+        data.preferences.add(new Preference(firstCourse, "TU, 10:30", 7));
+
+        Schedule schedule = new Schedule();
+        schedule.assign.put(firstCourse, "MO, 8:00");
+        schedule.assign.put(secondCourse, "MO, 9:00");
+
+        assertEquals(24, SetBasedSearch.evalPref(schedule, data));
+    }
+
+    @Test
     void sectionPenaltyCountsEveryPairSharingASlot() {
         InputFileParsedData data = new InputFileParsedData();
         Schedule schedule = new Schedule();

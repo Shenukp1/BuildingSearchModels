@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import models.Preference;
 import models.Schedule;
@@ -225,42 +224,14 @@ static int RUNNING_MAX = 15;
     public static int evalPref(
         Schedule schedule,
         InputFileParsedData data) {
-        AtomicInteger penalty = new AtomicInteger();    //TODO: NOTE: this must be Atomic operation?
-
-        // Use preference values from the input file.
-
-        //get reference to schedule (DA)'s assignments of lectures/tutorials to time slots
-        HashMap<String,String> assignments = schedule.assign;
-        ArrayList<Preference> preferences = data.preferences;
-
-        //sum penalties for failing to meet (soft constraint) preferences;
-        //O(n*m), where
-        // n is the number of assignments, and
-        // m is the number of preferences
-        assignments.forEach((typeID, dayAndTime) -> {
-            //TODO: NOTE: Preference is a DA with slotTime, preference, courseId (THIS
-            // IS NOT DOCUMENTED (if at all, WELL ENOUGH))
-            int penpref = 0;
-            //search for preference associated with current assignment typeID (courseId)
-            for(Preference preference : preferences) {
-                //get typeID associated with current preference
-                String prefTypeID = preference.courseId;
-                //check if this is the correct preference entry for the current
-                //assignment
-                if(typeID.equals(prefTypeID)) {
-                    //found correct preference entry; set preference penalty to
-                    // 0 if current assignment matches preference;
-                    // associated preference penalty otherwise
-                    penpref = (dayAndTime.equals(preference.slotTime))
-                            ? 0
-                            : preference.preference;
-                }
-                penalty.addAndGet(penpref);
+        int penalty = 0;
+        for (Preference preference : data.preferences) {
+            String assignedSlot = schedule.assign.get(preference.courseId);
+            if (assignedSlot != null && !assignedSlot.equals(preference.slotTime)) {
+                penalty += preference.preference;
             }
-            //add obtained penalty to penalty sum
-        });
-
-        return penalty.get();
+        }
+        return penalty;
     }
 
 public static int evalPair(
